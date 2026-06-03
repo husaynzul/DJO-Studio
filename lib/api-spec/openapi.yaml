@@ -3,20 +3,38 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: DLJOS Studio API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: dashboard
+    description: Dashboard data
+  - name: analytics
+    description: YouTube Analytics data
+  - name: content
+    description: Content pipeline management
+  - name: scripts
+    description: Script studio
+  - name: ai
+    description: AI tools
+  - name: research
+    description: Research tools
+  - name: subscription
+    description: Subscription management
+  - name: admin
+    description: Admin panel
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +42,727 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ─── AUTH ───
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Not authenticated
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout
+      responses:
+        "200":
+          description: Logged out
+
+  # ─── DASHBOARD ───
+  /dashboard/stats:
+    get:
+      operationId: getDashboardStats
+      tags: [dashboard]
+      summary: Get dashboard overview stats
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /dashboard/realtime:
+    get:
+      operationId: getDashboardRealtime
+      tags: [dashboard]
+      summary: Get realtime metrics
+      responses:
+        "200":
+          description: Realtime data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RealtimeData"
+
+  /dashboard/top-videos:
+    get:
+      operationId: getDashboardTopVideos
+      tags: [dashboard]
+      summary: Get top performing videos
+      responses:
+        "200":
+          description: Top videos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VideoSummary"
+
+  /dashboard/ai-insights:
+    get:
+      operationId: getDashboardAiInsights
+      tags: [dashboard]
+      summary: Get AI-generated channel insights
+      responses:
+        "200":
+          description: AI insights
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AiInsight"
+
+  # ─── ANALYTICS ───
+  /analytics/performance:
+    get:
+      operationId: getAnalyticsPerformance
+      tags: [analytics]
+      summary: Get channel performance analytics
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: [7d, 28d, 90d, 365d]
+            default: 28d
+      responses:
+        "200":
+          description: Performance data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PerformanceData"
+
+  /analytics/audience:
+    get:
+      operationId: getAnalyticsAudience
+      tags: [analytics]
+      summary: Get audience demographics and behavior
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: [7d, 28d, 90d]
+            default: 28d
+      responses:
+        "200":
+          description: Audience data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AudienceData"
+
+  /analytics/traffic-sources:
+    get:
+      operationId: getAnalyticsTrafficSources
+      tags: [analytics]
+      summary: Get traffic source breakdown
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            default: 28d
+      responses:
+        "200":
+          description: Traffic sources
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrafficSourceData"
+
+  /analytics/engagement:
+    get:
+      operationId: getAnalyticsEngagement
+      tags: [analytics]
+      summary: Get engagement metrics
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            default: 28d
+      responses:
+        "200":
+          description: Engagement data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EngagementData"
+
+  /analytics/monetization:
+    get:
+      operationId: getAnalyticsMonetization
+      tags: [analytics]
+      summary: Get monetization data
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            default: 28d
+      responses:
+        "200":
+          description: Monetization data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MonetizationData"
+
+  /analytics/videos:
+    get:
+      operationId: getAnalyticsVideos
+      tags: [analytics]
+      summary: List all channel videos with analytics
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: Videos with analytics
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VideoAnalytics"
+
+  # ─── CONTENT PIPELINE ───
+  /content/pipeline:
+    get:
+      operationId: getPipelineCards
+      tags: [content]
+      summary: Get all content pipeline cards
+      responses:
+        "200":
+          description: Pipeline cards by stage
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PipelineCard"
+    post:
+      operationId: createPipelineCard
+      tags: [content]
+      summary: Create a new pipeline card
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PipelineCardInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PipelineCard"
+
+  /content/pipeline/{id}:
+    patch:
+      operationId: updatePipelineCard
+      tags: [content]
+      summary: Update a pipeline card
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PipelineCardUpdate"
+      responses:
+        "200":
+          description: Updated card
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PipelineCard"
+    delete:
+      operationId: deletePipelineCard
+      tags: [content]
+      summary: Delete a pipeline card
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ─── SCRIPTS ───
+  /scripts:
+    get:
+      operationId: getScripts
+      tags: [scripts]
+      summary: List all scripts
+      responses:
+        "200":
+          description: Scripts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Script"
+    post:
+      operationId: createScript
+      tags: [scripts]
+      summary: Create a new script
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScriptInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Script"
+
+  /scripts/{id}:
+    get:
+      operationId: getScript
+      tags: [scripts]
+      summary: Get a script by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Script
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Script"
+    patch:
+      operationId: updateScript
+      tags: [scripts]
+      summary: Update a script
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScriptUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Script"
+
+  /scripts/{id}/generate:
+    post:
+      operationId: generateScript
+      tags: [scripts]
+      summary: Generate script content using AI
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScriptGenerateInput"
+      responses:
+        "200":
+          description: Generated script
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Script"
+
+  # ─── AI TOOLS ───
+  /ai/analyze-channel:
+    post:
+      operationId: analyzeChannel
+      tags: [ai]
+      summary: Run AI analysis on entire channel
+      responses:
+        "200":
+          description: Channel analysis
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChannelAnalysis"
+
+  /ai/generate-ideas:
+    post:
+      operationId: generateIdeas
+      tags: [ai]
+      summary: Generate video ideas
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IdeaGeneratorInput"
+      responses:
+        "200":
+          description: Generated ideas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VideoIdea"
+
+  /ai/analyze-script:
+    post:
+      operationId: analyzeScript
+      tags: [ai]
+      summary: Analyze a script for quality and retention
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScriptAnalysisInput"
+      responses:
+        "200":
+          description: Script analysis
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScriptAnalysis"
+
+  /ai/generate-thumbnail:
+    post:
+      operationId: generateThumbnail
+      tags: [ai]
+      summary: Generate AI thumbnail
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ThumbnailGeneratorInput"
+      responses:
+        "200":
+          description: Generated thumbnail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GeneratedThumbnail"
+
+  /ai/seo-optimize:
+    post:
+      operationId: seoOptimize
+      tags: [ai]
+      summary: Generate SEO metadata for a video
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SeoInput"
+      responses:
+        "200":
+          description: SEO suggestions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SeoOutput"
+
+  /ai/ideas:
+    get:
+      operationId: getSavedIdeas
+      tags: [ai]
+      summary: Get saved video ideas
+      responses:
+        "200":
+          description: Ideas list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VideoIdea"
+
+  # ─── RESEARCH ───
+  /research/competitors:
+    get:
+      operationId: getCompetitors
+      tags: [research]
+      summary: List tracked competitors
+      responses:
+        "200":
+          description: Competitors
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Competitor"
+    post:
+      operationId: addCompetitor
+      tags: [research]
+      summary: Add a competitor to track
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CompetitorInput"
+      responses:
+        "201":
+          description: Added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Competitor"
+
+  /research/trending:
+    get:
+      operationId: getTrendingTopics
+      tags: [research]
+      summary: Get trending topics in niche
+      parameters:
+        - name: niche
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Trending topics
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TrendingTopic"
+
+  /research/keywords:
+    get:
+      operationId: getKeywords
+      tags: [research]
+      summary: Research keywords
+      parameters:
+        - name: query
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Keyword research results
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/KeywordResult"
+
+  # ─── SUBSCRIPTION ───
+  /subscription/plans:
+    get:
+      operationId: getSubscriptionPlans
+      tags: [subscription]
+      summary: Get available subscription plans
+      responses:
+        "200":
+          description: Plans
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SubscriptionPlan"
+
+  /subscription/current:
+    get:
+      operationId: getCurrentSubscription
+      tags: [subscription]
+      summary: Get current user subscription
+      responses:
+        "200":
+          description: Current subscription
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subscription"
+
+  /subscription/request:
+    post:
+      operationId: submitSubscriptionRequest
+      tags: [subscription]
+      summary: Submit subscription upgrade request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubscriptionRequestInput"
+      responses:
+        "201":
+          description: Request submitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubscriptionRequest"
+
+  /subscription/billing:
+    get:
+      operationId: getBillingHistory
+      tags: [subscription]
+      summary: Get billing history
+      responses:
+        "200":
+          description: Billing history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BillingRecord"
+
+  # ─── ADMIN ───
+  /admin/stats:
+    get:
+      operationId: getAdminStats
+      tags: [admin]
+      summary: Get admin dashboard stats
+      responses:
+        "200":
+          description: Admin stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStats"
+
+  /admin/users:
+    get:
+      operationId: getAdminUsers
+      tags: [admin]
+      summary: List all users
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: Users list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminUser"
+
+  /admin/subscription-requests:
+    get:
+      operationId: getAdminSubscriptionRequests
+      tags: [admin]
+      summary: Get all subscription requests
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, approved, rejected, held]
+      responses:
+        "200":
+          description: Subscription requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminSubscriptionRequest"
+
+  /admin/subscription-requests/{id}/review:
+    patch:
+      operationId: reviewSubscriptionRequest
+      tags: [admin]
+      summary: Approve, reject, or hold a subscription request
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubscriptionReviewInput"
+      responses:
+        "200":
+          description: Updated request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSubscriptionRequest"
+
+  /admin/system-health:
+    get:
+      operationId: getSystemHealth
+      tags: [admin]
+      summary: Get system health status
+      responses:
+        "200":
+          description: System health
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SystemHealth"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +770,832 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    User:
+      type: object
+      required: [id, email, role, createdAt]
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        name:
+          type: ["string", "null"]
+        avatarUrl:
+          type: ["string", "null"]
+        role:
+          type: string
+          enum: [user, admin]
+        youtubeChannelId:
+          type: ["string", "null"]
+        youtubeChannelName:
+          type: ["string", "null"]
+        youtubeChannelThumbnail:
+          type: ["string", "null"]
+        subscriptionPlan:
+          type: string
+          enum: [free, basic, silver, gold, premium]
+        createdAt:
+          type: string
+
+    DashboardStats:
+      type: object
+      required: [subscribers, views, watchTimeHours, estimatedRevenue, ctr, avgViewDuration, impressions, uploadStreak]
+      properties:
+        subscribers:
+          type: integer
+        subscribersDelta:
+          type: ["number", "null"]
+        views:
+          type: integer
+        viewsDelta:
+          type: ["number", "null"]
+        watchTimeHours:
+          type: number
+        watchTimeDelta:
+          type: ["number", "null"]
+        estimatedRevenue:
+          type: ["number", "null"]
+        revenueDelta:
+          type: ["number", "null"]
+        ctr:
+          type: number
+        ctrDelta:
+          type: ["number", "null"]
+        avgViewDuration:
+          type: number
+        impressions:
+          type: integer
+        uploadStreak:
+          type: integer
+        channelPerformanceSeries:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimeSeriesPoint"
+
+    RealtimeData:
+      type: object
+      required: [viewsNow, viewsLast10min, viewsLast60min, viewsLast48h]
+      properties:
+        viewsNow:
+          type: integer
+        viewsLast10min:
+          type: integer
+        viewsLast60min:
+          type: integer
+        viewsLast48h:
+          type: integer
+        topRealtimeVideos:
+          type: array
+          items:
+            $ref: "#/components/schemas/VideoSummary"
+
+    TimeSeriesPoint:
+      type: object
+      required: [date, value]
+      properties:
+        date:
+          type: string
+        value:
+          type: number
+
+    VideoSummary:
+      type: object
+      required: [id, title, views, ctr, avgViewDuration]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        thumbnailUrl:
+          type: ["string", "null"]
+        views:
+          type: integer
+        ctr:
+          type: number
+        avgViewDuration:
+          type: number
+        publishedAt:
+          type: ["string", "null"]
+        viewsDelta:
+          type: ["number", "null"]
+
+    AiInsight:
+      type: object
+      required: [id, type, message]
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum: [tip, warning, opportunity, praise]
+        message:
+          type: string
+
+    PerformanceData:
+      type: object
+      required: [ctr, avgViewDuration, watchTimeHours, impressions, views]
+      properties:
+        ctr:
+          type: number
+        ctrSeries:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimeSeriesPoint"
+        avgViewDuration:
+          type: number
+        watchTimeHours:
+          type: number
+        impressions:
+          type: integer
+        views:
+          type: integer
+        rpm:
+          type: ["number", "null"]
+        cpm:
+          type: ["number", "null"]
+        viewsSeries:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimeSeriesPoint"
+        topVideos:
+          type: array
+          items:
+            $ref: "#/components/schemas/VideoAnalytics"
+
+    AudienceData:
+      type: object
+      required: [ageGroups, genderSplit, topCountries]
+      properties:
+        ageGroups:
+          type: array
+          items:
+            $ref: "#/components/schemas/AgeGroup"
+        genderSplit:
+          type: object
+          properties:
+            male:
+              type: number
+            female:
+              type: number
+            other:
+              type: number
+          required: [male, female, other]
+        topCountries:
+          type: array
+          items:
+            $ref: "#/components/schemas/CountryViewers"
+        returningViewersPct:
+          type: number
+        newViewersPct:
+          type: number
+        peakActivityHours:
+          type: array
+          items:
+            type: integer
+
+    AgeGroup:
+      type: object
+      required: [range, percentage]
+      properties:
+        range:
+          type: string
+        percentage:
+          type: number
+
+    CountryViewers:
+      type: object
+      required: [country, countryCode, percentage]
+      properties:
+        country:
+          type: string
+        countryCode:
+          type: string
+        percentage:
+          type: number
+
+    TrafficSourceData:
+      type: object
+      required: [sources]
+      properties:
+        sources:
+          type: array
+          items:
+            $ref: "#/components/schemas/TrafficSource"
+
+    TrafficSource:
+      type: object
+      required: [source, percentage, views]
+      properties:
+        source:
+          type: string
+        percentage:
+          type: number
+        views:
+          type: integer
+
+    EngagementData:
+      type: object
+      required: [likes, comments, shares, engagementRate]
+      properties:
+        likes:
+          type: integer
+        comments:
+          type: integer
+        shares:
+          type: integer
+        engagementRate:
+          type: number
+        likesSeries:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimeSeriesPoint"
+        aiExplanation:
+          type: ["string", "null"]
+
+    MonetizationData:
+      type: object
+      required: [isMonetized, estimatedRevenue]
+      properties:
+        isMonetized:
+          type: boolean
+        estimatedRevenue:
+          type: ["number", "null"]
+        rpm:
+          type: ["number", "null"]
+        cpm:
+          type: ["number", "null"]
+        revenueSeries:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimeSeriesPoint"
+
+    VideoAnalytics:
+      type: object
+      required: [id, title, publishedAt, views, ctr, avgViewDuration, watchTimeHours]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        thumbnailUrl:
+          type: ["string", "null"]
+        publishedAt:
+          type: string
+        views:
+          type: integer
+        ctr:
+          type: number
+        avgViewDuration:
+          type: number
+        watchTimeHours:
+          type: number
+        likes:
+          type: integer
+        comments:
+          type: integer
+        impressions:
+          type: integer
+
+    PipelineCard:
+      type: object
+      required: [id, title, stage, createdAt]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        stage:
+          type: string
+          enum: [ideas, research, script, thumbnail, video, seo, upload, published]
+        description:
+          type: ["string", "null"]
+        thumbnailUrl:
+          type: ["string", "null"]
+        scriptId:
+          type: ["integer", "null"]
+        dueDate:
+          type: ["string", "null"]
+        tags:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+        updatedAt:
+          type: ["string", "null"]
+
+    PipelineCardInput:
+      type: object
+      required: [title, stage]
+      properties:
+        title:
+          type: string
+          minLength: 1
+        stage:
+          type: string
+          enum: [ideas, research, script, thumbnail, video, seo, upload, published]
+        description:
+          type: string
+        dueDate:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+
+    PipelineCardUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        stage:
+          type: string
+          enum: [ideas, research, script, thumbnail, video, seo, upload, published]
+        description:
+          type: string
+        thumbnailUrl:
+          type: string
+        dueDate:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+
+    Script:
+      type: object
+      required: [id, title, status, createdAt]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        topic:
+          type: ["string", "null"]
+        content:
+          type: ["string", "null"]
+        hook:
+          type: ["string", "null"]
+        aiModel:
+          type: string
+          enum: [auto, chatgpt, claude, gemini, deepseek, grok]
+        wordCount:
+          type: integer
+        status:
+          type: string
+          enum: [draft, generating, complete]
+        createdAt:
+          type: string
+        updatedAt:
+          type: ["string", "null"]
+
+    ScriptInput:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+          minLength: 1
+        topic:
+          type: string
+        aiModel:
+          type: string
+          enum: [auto, chatgpt, claude, gemini, deepseek, grok]
+
+    ScriptUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        topic:
+          type: string
+        content:
+          type: string
+        hook:
+          type: string
+        aiModel:
+          type: string
+          enum: [auto, chatgpt, claude, gemini, deepseek, grok]
+
+    ScriptGenerateInput:
+      type: object
+      required: [wordCount]
+      properties:
+        wordCount:
+          type: integer
+          enum: [1000, 3000, 5000, 10000, 20000]
+        aiModel:
+          type: string
+          enum: [auto, chatgpt, claude, gemini, deepseek, grok]
+        tone:
+          type: string
+          enum: [documentary, conversational, educational, entertaining]
+
+    ChannelAnalysis:
+      type: object
+      required: [summary, bestVideo, worstVideo, opportunities]
+      properties:
+        summary:
+          type: string
+        bestVideo:
+          $ref: "#/components/schemas/VideoSummary"
+        worstVideo:
+          $ref: "#/components/schemas/VideoSummary"
+        weakHooks:
+          type: array
+          items:
+            type: string
+        retentionDrops:
+          type: array
+          items:
+            type: string
+        thumbnailWeaknesses:
+          type: array
+          items:
+            type: string
+        opportunities:
+          type: array
+          items:
+            type: string
+        overallScore:
+          type: integer
+
+    IdeaGeneratorInput:
+      type: object
+      required: [topic]
+      properties:
+        topic:
+          type: string
+        count:
+          type: integer
+          default: 10
+        useCompetitors:
+          type: boolean
+          default: true
+        useTrends:
+          type: boolean
+          default: true
+
+    VideoIdea:
+      type: object
+      required: [id, title, hook, estimatedViews]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        hook:
+          type: string
+        rationale:
+          type: string
+        estimatedViews:
+          type: integer
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+        isSaved:
+          type: boolean
+        createdAt:
+          type: string
+
+    ScriptAnalysisInput:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+        title:
+          type: string
+
+    ScriptAnalysis:
+      type: object
+      required: [hookScore, retentionScore, storyFlowScore, overallScore]
+      properties:
+        hookScore:
+          type: integer
+        retentionScore:
+          type: integer
+        storyFlowScore:
+          type: integer
+        overallScore:
+          type: integer
+        hookFeedback:
+          type: string
+        retentionFeedback:
+          type: string
+        improvements:
+          type: array
+          items:
+            type: string
+        strengths:
+          type: array
+          items:
+            type: string
+
+    ThumbnailGeneratorInput:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+        style:
+          type: string
+          enum: [youtube, cinematic, minimal, bold]
+        keywords:
+          type: array
+          items:
+            type: string
+
+    GeneratedThumbnail:
+      type: object
+      required: [id, imageUrl, ctrPrediction, score]
+      properties:
+        id:
+          type: integer
+        imageUrl:
+          type: string
+        ctrPrediction:
+          type: number
+        score:
+          type: integer
+        feedback:
+          type: string
+        createdAt:
+          type: string
+
+    SeoInput:
+      type: object
+      required: [title, description]
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        transcript:
+          type: string
+
+    SeoOutput:
+      type: object
+      required: [optimizedTitle, optimizedDescription, tags]
+      properties:
+        optimizedTitle:
+          type: string
+        optimizedDescription:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        chapters:
+          type: array
+          items:
+            type: string
+        rankingOpportunities:
+          type: array
+          items:
+            type: string
+
+    Competitor:
+      type: object
+      required: [id, channelId, channelName, createdAt]
+      properties:
+        id:
+          type: integer
+        channelId:
+          type: string
+        channelName:
+          type: string
+        channelThumbnail:
+          type: ["string", "null"]
+        subscriberCount:
+          type: ["integer", "null"]
+        uploadFrequency:
+          type: ["string", "null"]
+        topTopic:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    CompetitorInput:
+      type: object
+      required: [channelId]
+      properties:
+        channelId:
+          type: string
+        channelName:
+          type: string
+
+    TrendingTopic:
+      type: object
+      required: [id, topic, score]
+      properties:
+        id:
+          type: integer
+        topic:
+          type: string
+        score:
+          type: integer
+        views:
+          type: ["integer", "null"]
+        growth:
+          type: ["number", "null"]
+        category:
+          type: ["string", "null"]
+
+    KeywordResult:
+      type: object
+      required: [keyword, searchVolume, competition]
+      properties:
+        keyword:
+          type: string
+        searchVolume:
+          type: integer
+        competition:
+          type: string
+          enum: [low, medium, high]
+        relatedKeywords:
+          type: array
+          items:
+            type: string
+
+    SubscriptionPlan:
+      type: object
+      required: [id, name, price, features]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        price:
+          type: number
+        billingPeriod:
+          type: string
+        features:
+          type: array
+          items:
+            type: string
+        isPopular:
+          type: boolean
+
+    Subscription:
+      type: object
+      required: [plan, status]
+      properties:
+        plan:
+          type: string
+          enum: [free, basic, silver, gold, premium]
+        status:
+          type: string
+          enum: [active, inactive, pending, expired]
+        expiresAt:
+          type: ["string", "null"]
+        pendingRequest:
+          type: ["boolean", "null"]
+
+    SubscriptionRequestInput:
+      type: object
+      required: [planId, screenshotUrl]
+      properties:
+        planId:
+          type: string
+        screenshotUrl:
+          type: string
+        notes:
+          type: string
+
+    SubscriptionRequest:
+      type: object
+      required: [id, planId, status, createdAt]
+      properties:
+        id:
+          type: integer
+        planId:
+          type: string
+        status:
+          type: string
+          enum: [pending, approved, rejected, held]
+        screenshotUrl:
+          type: string
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    BillingRecord:
+      type: object
+      required: [id, date, amount, plan, status]
+      properties:
+        id:
+          type: integer
+        date:
+          type: string
+        amount:
+          type: number
+        plan:
+          type: string
+        status:
+          type: string
+          enum: [paid, pending, failed]
+
+    AdminStats:
+      type: object
+      required: [totalUsers, activeSubscriptions, pendingRequests, totalRevenue]
+      properties:
+        totalUsers:
+          type: integer
+        activeSubscriptions:
+          type: integer
+        pendingRequests:
+          type: integer
+        totalRevenue:
+          type: number
+        newUsersToday:
+          type: integer
+        aiRequestsToday:
+          type: integer
+
+    AdminUser:
+      type: object
+      required: [id, email, role, subscriptionPlan, createdAt]
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        name:
+          type: ["string", "null"]
+        role:
+          type: string
+          enum: [user, admin]
+        subscriptionPlan:
+          type: string
+        youtubeChannelName:
+          type: ["string", "null"]
+        lastLogin:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    AdminSubscriptionRequest:
+      type: object
+      required: [id, userId, userEmail, planId, status, createdAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        userEmail:
+          type: string
+        userName:
+          type: ["string", "null"]
+        planId:
+          type: string
+        status:
+          type: string
+          enum: [pending, approved, rejected, held]
+        screenshotUrl:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        reviewedAt:
+          type: ["string", "null"]
+        reviewNote:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    SubscriptionReviewInput:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [approved, rejected, held]
+        reviewNote:
+          type: string
+        expiryDays:
+          type: integer
+
+    SystemHealth:
+      type: object
+      required: [database, overall]
+      properties:
+        overall:
+          type: string
+          enum: [healthy, degraded, down]
+        database:
+          type: string
+          enum: [up, down]
+        youtubeApi:
+          type: string
+          enum: [up, down, not_configured]
+        openaiApi:
+          type: string
+          enum: [up, down, not_configured]
+        emailService:
+          type: string
+          enum: [up, down, not_configured]
+        uptime:
+          type: integer
