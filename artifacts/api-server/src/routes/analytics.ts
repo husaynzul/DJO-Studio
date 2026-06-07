@@ -133,31 +133,63 @@ router.get("/analytics/performance", async (req, res): Promise<void> => {
 
 async function fetchTopVideos(accessToken: string, channelId: string, startDate: string, endDate: string) {
   try {
-    const analyticsData = await AuthController.fetchYouTubeAnalytics(
-      accessToken,
-      channelId,
+    // Use video dimension to get per-video CTR and AVD from Analytics API
+    const params = new URLSearchParams({
+      ids: `channel==${channelId}`,
       startDate,
       endDate,
-      "views,estimatedMinutesWatched,averageViewDuration,impressionClickThroughRate,likes,comments"
+      metrics: "views,estimatedMinutesWatched,averageViewDuration,impressions,impressionClickThroughRate",
+      dimensions: "video",
+      sort: "-views",
+      maxResults: "10",
+    });
+    const analyticsRes = await fetch(
+      `https://youtubeanalytics.googleapis.com/v2/reports?${params.toString()}`,
+      { headers: { Authorization: `Bearer ${accessToken}` } }
     );
+    const analyticsData = analyticsRes.ok ? await analyticsRes.json() : null;
 
-    if (!analyticsData?.rows) return [];
+    if (!analyticsData?.rows?.length) return [];
 
-    const videoIds = analyticsData.rows.slice(0, 10).map((r: any[]) => r[0]).filter(Boolean);
+    // row: [videoId, views, watchMinutes, avgViewDuration, impressions, ctr]
+    const analyticsMap: Record<string, any> = {};
+    const videoIds: string[] = [];
+    for (const row of analyticsData.rows) {
+      const vid = row[0];
+      if (!vid) continue;
+      videoIds.push(vid);
+      analyticsMap[vid] = {
+        analyticsViews: Math.round(row[1] ?? 0),
+        watchMinutes: Math.round(row[2] ?? 0),
+        avgViewDuration: parseFloat(((row[3] ?? 0) / 60).toFixed(2)),
+        avgViewDurationSecs: Math.round(row[3] ?? 0),
+        impressions: Math.round(row[4] ?? 0),
+        ctr: parseFloat(((row[5] ?? 0) * 100).toFixed(2)),
+      };
+    }
+
     if (!videoIds.length) return [];
 
     const statsData = await AuthController.fetchVideoStats(accessToken, videoIds);
     if (!statsData?.items) return [];
 
-    return statsData.items.map((item: any) => ({
-      id: item.id,
-      title: item.snippet?.title ?? "Unknown",
-      publishedAt: item.snippet?.publishedAt?.split("T")[0] ?? "",
-      views: parseInt(item.statistics?.viewCount ?? "0"),
-      likes: parseInt(item.statistics?.likeCount ?? "0"),
-      comments: parseInt(item.statistics?.commentCount ?? "0"),
-      thumbnail: item.snippet?.thumbnails?.medium?.url,
-    }));
+    return statsData.items.map((item: any) => {
+      const an = analyticsMap[item.id] ?? null;
+      return {
+        id: item.id,
+        title: item.snippet?.title ?? "Unknown",
+        publishedAt: item.snippet?.publishedAt?.split("T")[0] ?? "",
+        views: parseInt(item.statistics?.viewCount ?? "0"),
+        likes: parseInt(item.statistics?.likeCount ?? "0"),
+        comments: parseInt(item.statistics?.commentCount ?? "0"),
+        thumbnail: item.snippet?.thumbnails?.medium?.url ?? item.snippet?.thumbnails?.default?.url,
+        ctr: an?.ctr ?? null,
+        avgViewDuration: an?.avgViewDuration ?? null,
+        avgViewDurationSecs: an?.avgViewDurationSecs ?? null,
+        impressions: an?.impressions ?? null,
+        watchMinutes: an?.watchMinutes ?? null,
+      };
+    });
   } catch {
     return [];
   }
@@ -175,30 +207,44 @@ router.get("/analytics/audience", async (req, res): Promise<void> => {
       const endDate = today();
       const startDate = daysAgo(28);
 
-      const ageGenderData = await AuthController.fetchYouTubeAnalytics(
-        accessToken,
-        channelId,
-        startDate,
-        endDate,
-        "viewerPercentage"
-      );
+      // Both calls need explicit dimensions — without them the API returns channel-level aggregates
+      const [ageGenderData, geoData] = await Promise.all([
+        AuthController.fetchYouTubeAnalyticsDimension(
+          accessToken, channelId, startDate, endDate,
+          "viewerPercentage", "ageGroup,gender"
+        ).catch(() => null),
+        AuthController.fetchYouTubeAnalyticsDimension(
+          accessToken, channelId, startDate, endDate,
+          "views", "country"
+        ).catch(() => null),
+      ]);
 
-      const geoData = await AuthController.fetchYouTubeAnalytics(
-        accessToken,
-        channelId,
-        startDate,
-        endDate,
-        "views"
-      );
+      // Compute gender split from age+gender rows
+      let malePct = 0, femalePct = 0, otherPct = 0;
+      for (const r of (ageGenderData?.rows ?? [])) {
+        const gender = r[1] as string;
+        const pct = parseFloat(r[2] ?? 0);
+        if (gender === "MALE") malePct += pct;
+        else if (gender === "FEMALE") femalePct += pct;
+        else otherPct += pct;
+      }
+      const totalGender = malePct + femalePct + otherPct || 1;
 
       res.json({
-        ageGroups: ageGenderData?.rows
-          ? ageGenderData.rows.map((r: [string, string, number]) => ({ range: r[0], gender: r[1], percentage: parseFloat(r[2].toFixed(1)) }))
-          : [],
-        genderSplit: { male: null, female: null, other: null },
-        topCountries: geoData?.rows
-          ? geoData.rows.slice(0, 10).map((r: [string, number]) => ({ countryCode: r[0], views: r[1] }))
-          : [],
+        ageGroups: (ageGenderData?.rows ?? []).map((r: any[]) => ({
+          range: r[0],
+          gender: r[1],
+          percentage: parseFloat((r[2] ?? 0).toFixed(1)),
+        })),
+        genderSplit: {
+          male: parseFloat(((malePct / totalGender) * 100).toFixed(1)),
+          female: parseFloat(((femalePct / totalGender) * 100).toFixed(1)),
+          other: parseFloat(((otherPct / totalGender) * 100).toFixed(1)),
+        },
+        topCountries: (geoData?.rows ?? []).slice(0, 15).map((r: any[]) => ({
+          countryCode: r[0],
+          views: Math.round(r[1] ?? 0),
+        })),
         returningViewersPct: null,
         newViewersPct: null,
         peakActivityHours: [],
@@ -235,22 +281,40 @@ router.get("/analytics/traffic-sources", async (req, res): Promise<void> => {
       const endDate = today();
       const startDate = daysAgo(28);
 
-      const trafficData = await AuthController.fetchYouTubeAnalytics(
-        accessToken,
-        channelId,
-        startDate,
-        endDate,
-        "views"
-      );
+      // Must use insightTrafficSourceType dimension — without it the API returns channel totals, not source breakdown
+      const trafficData = await AuthController.fetchYouTubeAnalyticsDimension(
+        accessToken, channelId, startDate, endDate,
+        "views,estimatedMinutesWatched", "insightTrafficSourceType"
+      ).catch(() => null);
 
-      if (trafficData?.rows) {
-        const total = trafficData.rows.reduce((sum: number, r: [string, number]) => sum + r[1], 0);
+      if (trafficData?.rows?.length) {
+        const total = trafficData.rows.reduce((sum: number, r: any[]) => sum + (r[1] ?? 0), 0);
+        const TRAFFIC_LABELS: Record<string, string> = {
+          YT_SEARCH: "YouTube Search",
+          BROWSE_FEATURES: "Browse features",
+          RELATED_VIDEO: "Suggested videos",
+          EXT_URL: "External",
+          NO_LINK_OTHER: "Other",
+          SUBSCRIBER: "Subscriptions",
+          CHANNEL_PAGE: "Channel page",
+          END_SCREEN: "End screens",
+          NOTIFICATION: "Notifications",
+          PLAYLIST: "Playlists",
+          SHORTS: "Shorts feed",
+          ADVERTISING: "Advertising",
+          HASHTAG_PAGES: "Hashtag pages",
+        };
         res.json({
-          sources: trafficData.rows.map((r: [string, number]) => ({
-            source: r[0],
-            views: r[1],
-            percentage: total > 0 ? parseFloat(((r[1] / total) * 100).toFixed(1)) : 0,
-          })),
+          sources: trafficData.rows
+            .filter((r: any[]) => (r[1] ?? 0) > 0)
+            .map((r: any[]) => ({
+              source: TRAFFIC_LABELS[r[0]] ?? r[0],
+              rawSource: r[0],
+              views: Math.round(r[1] ?? 0),
+              watchMinutes: Math.round(r[2] ?? 0),
+              percentage: total > 0 ? parseFloat(((r[1] / total) * 100).toFixed(1)) : 0,
+            }))
+            .sort((a: any, b: any) => b.views - a.views),
           dataSource: "youtube",
         });
         return;

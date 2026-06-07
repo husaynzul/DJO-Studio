@@ -207,32 +207,68 @@ router.get("/dashboard/top-videos", async (req, res): Promise<void> => {
       if (uploadsPlaylistId) {
         const playlistData = await AuthController.fetchYouTubeVideos(accessToken, uploadsPlaylistId, 10);
         if (playlistData?.items?.length) {
-          const videoIds = playlistData.items
+          const videoIds: string[] = playlistData.items
             .map((item: any) => item.contentDetails?.videoId)
             .filter(Boolean);
 
+          // Fetch Data API stats AND per-video Analytics (with video dimension for real CTR/AVD)
           const [statsData, analyticsData] = await Promise.all([
             AuthController.fetchVideoStats(accessToken, videoIds),
-            AuthController.fetchYouTubeAnalytics(
-              accessToken, user.youtubeChannelId, daysAgo(28), today(),
-              "views,estimatedMinutesWatched,impressionClickThroughRate,averageViewDuration"
-            ).catch(() => null),
+            (async () => {
+              try {
+                const params = new URLSearchParams({
+                  ids: `channel==${user.youtubeChannelId}`,
+                  startDate: daysAgo(365),
+                  endDate: today(),
+                  metrics: "views,estimatedMinutesWatched,averageViewDuration,impressions,impressionClickThroughRate",
+                  dimensions: "video",
+                  sort: "-views",
+                  maxResults: "10",
+                });
+                const r = await fetch(
+                  `https://youtubeanalytics.googleapis.com/v2/reports?${params.toString()}`,
+                  { headers: { Authorization: `Bearer ${accessToken}` } }
+                );
+                return r.ok ? r.json() : null;
+              } catch { return null; }
+            })(),
           ]);
 
+          // Build per-video analytics map: videoId → { ctr, avgViewDuration, impressions, watchMinutes }
+          const analyticsMap: Record<string, any> = {};
+          if (analyticsData?.rows) {
+            for (const row of analyticsData.rows) {
+              const vid = row[0];
+              if (vid) analyticsMap[vid] = {
+                analyticsViews: Math.round(row[1] ?? 0),
+                watchMinutes: Math.round(row[2] ?? 0),
+                avgViewDuration: parseFloat(((row[3] ?? 0) / 60).toFixed(2)),
+                impressions: Math.round(row[4] ?? 0),
+                ctr: parseFloat(((row[5] ?? 0) * 100).toFixed(2)),
+              };
+            }
+          }
+
           if (statsData?.items) {
-            const videos = statsData.items.map((item: any) => ({
-              id: item.id,
-              title: item.snippet?.title ?? "Unknown",
-              publishedAt: item.snippet?.publishedAt?.split("T")[0] ?? "",
-              views: parseInt(item.statistics?.viewCount ?? "0"),
-              likes: parseInt(item.statistics?.likeCount ?? "0"),
-              comments: parseInt(item.statistics?.commentCount ?? "0"),
-              thumbnail: item.snippet?.thumbnails?.medium?.url ?? item.snippet?.thumbnails?.default?.url,
-              duration: item.contentDetails?.duration ?? null,
-              viewsDelta: null,
-              ctr: null,
-              url: `https://youtube.com/watch?v=${item.id}`,
-            }));
+            const videos = statsData.items.map((item: any) => {
+              const an = analyticsMap[item.id] ?? null;
+              return {
+                id: item.id,
+                title: item.snippet?.title ?? "Unknown",
+                publishedAt: item.snippet?.publishedAt?.split("T")[0] ?? "",
+                views: parseInt(item.statistics?.viewCount ?? "0"),
+                likes: parseInt(item.statistics?.likeCount ?? "0"),
+                comments: parseInt(item.statistics?.commentCount ?? "0"),
+                thumbnail: item.snippet?.thumbnails?.medium?.url ?? item.snippet?.thumbnails?.default?.url,
+                duration: item.contentDetails?.duration ?? null,
+                viewsDelta: null,
+                ctr: an?.ctr ?? null,
+                avgViewDuration: an?.avgViewDuration ?? null,
+                impressions: an?.impressions ?? null,
+                watchMinutes: an?.watchMinutes ?? null,
+                url: `https://youtube.com/watch?v=${item.id}`,
+              };
+            });
             res.json(videos);
             return;
           }
