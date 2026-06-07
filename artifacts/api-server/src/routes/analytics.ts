@@ -632,6 +632,7 @@ router.get("/analytics/video/:videoId", async (req, res): Promise<void> => {
       deviceData,
       countryData,
       ageGenderData,
+      retentionData,
     ] = await Promise.all([
       // 1. YouTube Data API v3 for video metadata
       AuthController.fetchVideoStats(accessToken, [videoId]),
@@ -678,6 +679,13 @@ router.get("/analytics/video/:videoId", async (req, res): Promise<void> => {
         accessToken, channelId, videoId,
         "viewerPercentage",
         "ageGroup,gender",
+      ),
+      // 8. Audience retention curve — audienceWatchRatio by elapsedVideoTimeRatio
+      analyticsQuery(
+        accessToken, channelId, videoId,
+        "audienceWatchRatio,relativeRetentionPerformance",
+        "elapsedVideoTimeRatio",
+        "elapsedVideoTimeRatio",
       ),
     ]);
 
@@ -803,6 +811,29 @@ router.get("/analytics/video/:videoId", async (req, res): Promise<void> => {
         })),
     };
 
+    // Parse audience retention curve
+    // rows: [elapsedVideoTimeRatio, audienceWatchRatio, relativeRetentionPerformance]
+    // elapsedVideoTimeRatio: 0.0–1.0 (position in video)
+    // audienceWatchRatio: 0.0–1.0 (fraction of viewers still watching)
+    // relativeRetentionPerformance: how this compares to similar videos
+    const retentionCurve = (retentionData?.rows ?? []).map((r: any[]) => ({
+      position: parseFloat((parseFloat(r[0] ?? 0) * 100).toFixed(1)),      // 0–100 %
+      retentionPct: parseFloat((parseFloat(r[1] ?? 0) * 100).toFixed(1)),  // 0–100 %
+      relative: r[2] != null ? parseFloat(parseFloat(r[2]).toFixed(3)) : null,
+    }));
+
+    // Detect biggest drop-off points (drops > 3% between consecutive points)
+    const dropPoints: { position: number; drop: number }[] = [];
+    for (let i = 1; i < retentionCurve.length; i++) {
+      const drop = retentionCurve[i - 1].retentionPct - retentionCurve[i].retentionPct;
+      if (drop > 3) {
+        dropPoints.push({ position: retentionCurve[i].position, drop: parseFloat(drop.toFixed(1)) });
+      }
+    }
+    // Keep top 3 worst drops
+    dropPoints.sort((a, b) => b.drop - a.drop);
+    const topDropPoints = dropPoints.slice(0, 3);
+
     res.json({
       metadata,
       overview,
@@ -811,6 +842,8 @@ router.get("/analytics/video/:videoId", async (req, res): Promise<void> => {
       deviceTypes,
       topCountries,
       demographics,
+      retentionCurve,
+      topDropPoints,
     });
   } catch (err) {
     req.log.error({ err }, "Error in getVideoAnalytics");

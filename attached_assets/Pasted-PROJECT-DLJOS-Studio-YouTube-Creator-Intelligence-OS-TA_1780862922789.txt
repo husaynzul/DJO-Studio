@@ -1,0 +1,244 @@
+PROJECT:
+DLJOS Studio – YouTube Creator Intelligence OS
+
+TASK TYPE:
+CRITICAL BUG FIX + PRODUCTION ANALYTICS REBUILD
+
+=====================================================
+🔥 CORE PROBLEM
+=====================================================
+
+Current system is showing WRONG or MISSING analytics:
+
+- CTR is incorrect or static
+- AVD (Average View Duration) is wrong or null
+- Traffic sources incomplete
+- Engagement metrics inconsistent
+- Monetization status not reliable
+- Data differs per video or per user incorrectly
+
+This is a DATA PIPELINE ISSUE, NOT UI ISSUE.
+
+=====================================================
+🚨 STRICT REQUIREMENT
+=====================================================
+
+DO NOT:
+- Do NOT use mock data
+- Do NOT use frontend calculations only
+- Do NOT use fallback random values
+- Do NOT mix users data
+- Do NOT use YouTube Data API alone for analytics
+
+ONLY REAL DATA FROM:
+✔ YouTube Data API v3 (metadata only)
+✔ YouTube Analytics API (ALL metrics)
+
+=====================================================
+📊 REQUIRED FIX: ANALYTICS ENGINE
+=====================================================
+
+You must rebuild analytics layer completely.
+
+=====================================================
+1. VIDEO ANALYTICS (PER VIDEO)
+=====================================================
+
+Each video must show REAL values:
+
+- views
+- likes
+- comments
+- shares (if available)
+- subscribers gained from video
+- watch time (hours)
+- average view duration (AVD)
+- CTR (Click Through Rate)
+- impressions
+- engagement rate
+
+=====================================================
+2. CRITICAL FIX FOR CTR
+=====================================================
+
+CTR MUST be calculated ONLY using:
+
+YouTube Analytics API fields:
+
+- impressions
+- impressionsClickThroughRate
+
+OR manual fallback:
+
+CTR = (views_from_impressions / impressions) * 100
+
+IF impressions = 0:
+→ CTR must be 0 (NOT NULL, NOT FAKE)
+
+=====================================================
+3. CRITICAL FIX FOR AVD
+=====================================================
+
+AVD MUST come from:
+
+YouTube Analytics API:
+
+- averageViewDuration
+
+OR fallback calculation:
+
+AVD = watchTime / views
+
+DO NOT use video.statistics for AVD.
+
+=====================================================
+4. REQUIRED API CALL (IMPORTANT)
+=====================================================
+
+Use YouTube Analytics API:
+
+reports.query with:
+
+dimensions:
+- video
+
+metrics:
+- views
+- estimatedMinutesWatched
+- averageViewDuration
+- impressions
+- impressionsClickThroughRate
+- subscribersGained
+
+=====================================================
+5. DATA ISOLATION (CRITICAL)
+=====================================================
+
+Each user MUST ONLY see their own data:
+
+- google_id based user identity
+- youtube_channel_id mapping
+- no cross-account leakage
+- no shared cache between users
+
+=====================================================
+6. FIX THESE BUGS
+=====================================================
+
+Must fix:
+
+❌ CTR always same or wrong
+❌ AVD missing or constant
+❌ traffic sources incomplete
+❌ monetization status incorrect
+❌ analytics not updating live
+❌ wrong data shown after login change
+
+=====================================================
+7. REAL-TIME SYNC SYSTEM
+=====================================================
+
+Implement:
+
+- background sync every 1–6 hours
+- per-user analytics refresh
+- cache invalidation per channel
+- update on new video upload
+
+=====================================================
+8. DATABASE STRUCTURE FIX
+=====================================================
+
+Ensure correct schema:
+
+Users:
+- id
+- google_id
+- email
+- youtube_channel_id
+- access_token (encrypted)
+- refresh_token (encrypted)
+
+Videos:
+- video_id
+- user_id
+- title
+- published_at
+
+Analytics:
+- video_id
+- views
+- likes
+- comments
+- ctr
+- average_view_duration
+- watch_time
+- impressions
+- engagement_rate
+
+=====================================================
+9. ENGAGEMENT RATE FORMULA
+=====================================================
+
+Engagement Rate MUST be calculated:
+
+Engagement Rate =
+(likes + comments + shares) / views * 100
+
+=====================================================
+10. TRAFFIC SOURCES (FIX REQUIRED)
+=====================================================
+
+Must correctly map:
+
+- youtubeSearch
+- browseFeatures
+- suggestedVideos
+- external
+- other
+
+NO missing categories allowed.
+
+=====================================================
+11. MONETIZATION SYSTEM
+=====================================================
+
+Fix monetization logic:
+
+- Check YouTube Partner Program status
+- Check watch hours threshold
+- Check subscriber threshold
+
+Show:
+
+- Monetized / Not Monetized
+- Progress bar to eligibility
+- Estimated RPM per country
+
+=====================================================
+12. FINAL OUTPUT REQUIREMENT
+=====================================================
+
+System must behave EXACTLY like:
+
+YouTube Studio + VidIQ combined
+
+BUT:
+
+- fully per-user isolated
+- fully real API driven
+- no fake numbers
+- no missing metrics
+
+=====================================================
+🔥 SUCCESS CRITERIA
+=====================================================
+
+After fix:
+
+✔ CTR must be accurate per video
+✔ AVD must match YouTube Studio
+✔ Traffic sources must be complete
+✔ Each user sees only own data
+✔ Analytics updates correctly
+✔ No null or fake metrics allowed

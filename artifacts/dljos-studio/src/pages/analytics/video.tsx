@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
-  PieChart, Pie, Cell, BarChart, Bar, LabelList,
+  PieChart, Pie, Cell, BarChart, Bar, LabelList, ReferenceLine,
 } from "recharts";
 import {
   ArrowLeft, Eye, Clock, ThumbsUp, MessageSquare, Share2,
@@ -137,7 +137,7 @@ export default function VideoAnalytics() {
     );
   }
 
-  const { metadata, overview, viewsSeries, trafficSources, deviceTypes, topCountries, demographics } = data;
+  const { metadata, overview, viewsSeries, trafficSources, deviceTypes, topCountries, demographics, retentionCurve, topDropPoints } = data;
 
   const chartData = (viewsSeries ?? []).map((d: any) => ({
     date: typeof d.date === "string" ? d.date.slice(5) : d.date,
@@ -145,9 +145,9 @@ export default function VideoAnalytics() {
     watchMinutes: d.watchMinutes ?? 0,
   }));
 
-  // Retention bar: avgViewPercentage → simulate a bar (0-100%)
   const retentionPct = overview?.avgViewPercentage ?? null;
   const avgViewSecs = overview?.avgViewDurationSecs ?? null;
+  const hasRetentionCurve = Array.isArray(retentionCurve) && retentionCurve.length > 5;
 
   return (
     <div className="space-y-5 pb-10">
@@ -232,42 +232,106 @@ export default function VideoAnalytics() {
             <StatCard label="Subscribers Gained" value={fmtN(overview?.subscribersGained)} icon={UserPlus} color="text-indigo-400" />
           </div>
 
-          {/* Audience Retention highlight */}
-          {retentionPct !== null && (
+          {/* Audience Retention */}
+          {(hasRetentionCurve || retentionPct !== null) && (
             <Card className="bg-[#141414] border-[#2a2a2a]">
               <CardContent className="p-5">
                 <div className="flex items-start justify-between mb-3">
                   <div>
                     <p className="text-white font-semibold">Audience Retention</p>
-                    <p className="text-muted-foreground text-xs mt-0.5">Average view duration · Lifetime</p>
+                    <p className="text-muted-foreground text-xs mt-0.5">Watch curve · Since published</p>
                   </div>
                   <div className="text-right">
                     <span className="text-white font-bold text-xl">
                       {avgViewSecs != null ? fmtSecs(avgViewSecs) : "—"}
                     </span>
-                    <span className="text-muted-foreground text-sm ml-2">
-                      ({retentionPct}%)
-                    </span>
+                    {retentionPct != null && (
+                      <span className="text-muted-foreground text-sm ml-2">({retentionPct}%)</span>
+                    )}
                   </div>
                 </div>
-                {/* Retention bar visualization */}
-                <div className="space-y-2">
-                  <div className="h-3 bg-[#1a1a1a] rounded-full overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-pink-500 to-pink-400 transition-all duration-1000"
-                      style={{ width: `${retentionPct}%` }}
-                    />
+
+                {hasRetentionCurve ? (
+                  <>
+                    <ResponsiveContainer width="100%" height={180}>
+                      <AreaChart data={retentionCurve} margin={{ top: 5, right: 5, left: -24, bottom: 0 }}>
+                        <defs>
+                          <linearGradient id="retGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="5%" stopColor="#ec4899" stopOpacity={0.35} />
+                            <stop offset="95%" stopColor="#ec4899" stopOpacity={0.02} />
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#1e1e1e" />
+                        <XAxis
+                          dataKey="position"
+                          tick={{ fill: "#6b7280", fontSize: 10 }}
+                          tickLine={false} axisLine={false}
+                          tickFormatter={(v: number) => `${v}%`}
+                          interval="preserveStartEnd"
+                        />
+                        <YAxis
+                          domain={[0, 100]}
+                          tick={{ fill: "#6b7280", fontSize: 10 }}
+                          tickLine={false} axisLine={false}
+                          tickFormatter={(v: number) => `${v}%`}
+                        />
+                        <Tooltip
+                          contentStyle={{ backgroundColor: "#1e1e1e", border: "1px solid #2a2a2a", borderRadius: "6px" }}
+                          labelStyle={{ color: "#9ca3af", fontSize: 10 }}
+                          labelFormatter={(v: any) => `Position: ${v}% into video`}
+                          formatter={(v: any) => [`${v}%`, "Viewers still watching"]}
+                        />
+                        {(topDropPoints ?? []).map((dp: any) => (
+                          <ReferenceLine
+                            key={dp.position}
+                            x={dp.position}
+                            stroke="#ef4444"
+                            strokeDasharray="3 3"
+                            strokeWidth={1.5}
+                            label={{ value: `−${dp.drop}%`, position: "top", fill: "#ef4444", fontSize: 9 }}
+                          />
+                        ))}
+                        <Area
+                          type="monotone"
+                          dataKey="retentionPct"
+                          stroke="#ec4899"
+                          strokeWidth={2}
+                          fill="url(#retGrad)"
+                          dot={false}
+                          name="viewers"
+                        />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                    <div className="flex justify-between text-[10px] text-muted-foreground mt-1">
+                      <span>Start</span>
+                      {topDropPoints?.length > 0 && (
+                        <span className="text-red-400">
+                          {topDropPoints.length} major drop-off{topDropPoints.length > 1 ? "s" : ""} detected
+                        </span>
+                      )}
+                      <span>End</span>
+                    </div>
+                  </>
+                ) : (
+                  <div className="space-y-2">
+                    <div className="h-3 bg-[#1a1a1a] rounded-full overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-pink-500 to-pink-400 transition-all duration-1000"
+                        style={{ width: `${retentionPct ?? 0}%` }}
+                      />
+                    </div>
+                    <div className="flex justify-between text-[10px] text-muted-foreground">
+                      <span>0:00</span>
+                      <span>{retentionPct}% avg viewed</span>
+                      <span>{metadata?.duration ? parseDuration(metadata.duration) : "end"}</span>
+                    </div>
                   </div>
-                  <div className="flex justify-between text-[10px] text-muted-foreground">
-                    <span>0:00</span>
-                    <span>{retentionPct}% of viewers stay</span>
-                    <span>{metadata?.duration ? parseDuration(metadata.duration) : "end"}</span>
-                  </div>
-                </div>
-                {retentionPct >= 50 && (
+                )}
+
+                {retentionPct != null && retentionPct >= 50 && (
                   <p className="text-xs text-green-400 mt-3 flex items-center gap-1.5">
                     <TrendingUp className="w-3.5 h-3.5" />
-                    Above average retention — YouTube shows this video to more viewers
+                    Above average retention — YouTube boosts this video in recommendations
                   </p>
                 )}
               </CardContent>
@@ -396,34 +460,132 @@ export default function VideoAnalytics() {
           </div>
 
           {/* Audience retention card */}
-          {retentionPct !== null && (
+          {(hasRetentionCurve || retentionPct !== null) && (
             <Card className="bg-[#141414] border-[#2a2a2a]">
               <CardContent className="p-5">
                 <p className="text-white font-semibold mb-1">Audience Retention</p>
-                <p className="text-muted-foreground text-xs mb-4">Average view duration · Lifetime</p>
-                <div className="flex items-end gap-4 mb-4">
+                <p className="text-muted-foreground text-xs mb-4">Watch curve · Lifetime</p>
+                <div className="flex items-end gap-6 mb-4">
                   <div>
                     <p className="text-white text-3xl font-bold">
                       {avgViewSecs != null ? fmtSecs(avgViewSecs) : "—"}
                     </p>
                     <p className="text-muted-foreground text-xs mt-0.5">Avg view duration</p>
                   </div>
-                  <div>
-                    <p className="text-pink-400 text-3xl font-bold">{retentionPct}%</p>
-                    <p className="text-muted-foreground text-xs mt-0.5">Avg % viewed</p>
-                  </div>
+                  {retentionPct != null && (
+                    <div>
+                      <p className="text-pink-400 text-3xl font-bold">{retentionPct}%</p>
+                      <p className="text-muted-foreground text-xs mt-0.5">Avg % viewed</p>
+                    </div>
+                  )}
+                  {topDropPoints?.length > 0 && (
+                    <div className="ml-auto text-right">
+                      <p className="text-red-400 text-xl font-bold">{topDropPoints.length}</p>
+                      <p className="text-muted-foreground text-xs mt-0.5">Drop-off points</p>
+                    </div>
+                  )}
                 </div>
-                {/* Gradient retention bar */}
-                <div className="h-3 bg-[#1a1a1a] rounded-full overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-pink-600 to-pink-400"
-                    style={{ width: `${retentionPct}%` }}
-                  />
-                </div>
-                <div className="flex justify-between text-[10px] text-muted-foreground mt-1.5">
-                  <span>0:00</span>
-                  <span>{metadata?.duration ? parseDuration(metadata.duration) : "end"}</span>
-                </div>
+
+                {hasRetentionCurve ? (
+                  <>
+                    <ResponsiveContainer width="100%" height={200}>
+                      <AreaChart data={retentionCurve} margin={{ top: 10, right: 5, left: -24, bottom: 0 }}>
+                        <defs>
+                          <linearGradient id="retGrad2" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="5%" stopColor="#ec4899" stopOpacity={0.4} />
+                            <stop offset="95%" stopColor="#ec4899" stopOpacity={0.03} />
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#1e1e1e" />
+                        <XAxis
+                          dataKey="position"
+                          tick={{ fill: "#6b7280", fontSize: 10 }}
+                          tickLine={false} axisLine={false}
+                          tickFormatter={(v: number) => `${v}%`}
+                          interval="preserveStartEnd"
+                        />
+                        <YAxis
+                          domain={[0, 100]}
+                          tick={{ fill: "#6b7280", fontSize: 10 }}
+                          tickLine={false} axisLine={false}
+                          tickFormatter={(v: number) => `${v}%`}
+                        />
+                        <Tooltip
+                          contentStyle={{ backgroundColor: "#1e1e1e", border: "1px solid #2a2a2a", borderRadius: "6px" }}
+                          labelStyle={{ color: "#9ca3af", fontSize: 10 }}
+                          labelFormatter={(v: any) => `${v}% into video`}
+                          formatter={(v: any, name: string) => [
+                            `${v}%`,
+                            name === "retentionPct" ? "Viewers still watching" : "vs. similar videos",
+                          ]}
+                        />
+                        {(topDropPoints ?? []).map((dp: any) => (
+                          <ReferenceLine
+                            key={dp.position}
+                            x={dp.position}
+                            stroke="#ef4444"
+                            strokeDasharray="4 3"
+                            strokeWidth={1.5}
+                            label={{ value: `−${dp.drop}%`, position: "insideTopRight", fill: "#ef4444", fontSize: 9 }}
+                          />
+                        ))}
+                        <Area
+                          type="monotone"
+                          dataKey="retentionPct"
+                          stroke="#ec4899"
+                          strokeWidth={2.5}
+                          fill="url(#retGrad2)"
+                          dot={false}
+                          name="retentionPct"
+                        />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                    <div className="mt-3 grid grid-cols-3 gap-3 text-center">
+                      <div className="bg-[#1a1a1a] rounded-lg p-2.5">
+                        <p className="text-white text-sm font-semibold">
+                          {retentionCurve[0]?.retentionPct ?? "—"}%
+                        </p>
+                        <p className="text-muted-foreground text-[10px] mt-0.5">At start (0%)</p>
+                      </div>
+                      <div className="bg-[#1a1a1a] rounded-lg p-2.5">
+                        <p className="text-pink-400 text-sm font-semibold">
+                          {retentionCurve[Math.floor(retentionCurve.length / 2)]?.retentionPct ?? "—"}%
+                        </p>
+                        <p className="text-muted-foreground text-[10px] mt-0.5">At midpoint (50%)</p>
+                      </div>
+                      <div className="bg-[#1a1a1a] rounded-lg p-2.5">
+                        <p className="text-white text-sm font-semibold">
+                          {retentionCurve[retentionCurve.length - 1]?.retentionPct ?? "—"}%
+                        </p>
+                        <p className="text-muted-foreground text-[10px] mt-0.5">Watched to end</p>
+                      </div>
+                    </div>
+                    {topDropPoints?.length > 0 && (
+                      <div className="mt-3 space-y-1.5">
+                        <p className="text-[11px] text-muted-foreground font-medium">Biggest drop-off points</p>
+                        {topDropPoints.map((dp: any) => (
+                          <div key={dp.position} className="flex items-center justify-between text-xs bg-red-950/30 border border-red-900/30 rounded-lg px-3 py-2">
+                            <span className="text-red-300">At {dp.position}% into video</span>
+                            <span className="text-red-400 font-semibold">−{dp.drop}% viewers left</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <div className="h-3 bg-[#1a1a1a] rounded-full overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-pink-600 to-pink-400"
+                        style={{ width: `${retentionPct ?? 0}%` }}
+                      />
+                    </div>
+                    <div className="flex justify-between text-[10px] text-muted-foreground mt-1.5">
+                      <span>0:00</span>
+                      <span>{metadata?.duration ? parseDuration(metadata.duration) : "end"}</span>
+                    </div>
+                  </>
+                )}
               </CardContent>
             </Card>
           )}
