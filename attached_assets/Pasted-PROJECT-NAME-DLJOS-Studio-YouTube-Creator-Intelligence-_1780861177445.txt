@@ -1,0 +1,281 @@
+PROJECT NAME:
+DLJOS Studio – YouTube Creator Intelligence OS
+
+TYPE:
+Production SaaS Analytics + AI Creator Dashboard
+
+GOAL:
+Build a fully real-time YouTube analytics system that behaves EXACTLY like YouTube Studio.
+
+NO MOCK DATA.
+NO STATIC VALUES.
+ALL DATA MUST COME FROM REAL YOUTUBE API OR STORED USER CHANNEL DATA.
+
+=====================================================
+1. CORE SYSTEM RULE (CRITICAL)
+=====================================================
+
+System must:
+
+- Fetch real YouTube data using YouTube Data API v3 + YouTube Analytics API
+- Store per-user channel data only
+- Never mix data between users
+- Never show fake or placeholder analytics
+
+Each logged-in user must see ONLY their own:
+- Channel analytics
+- Videos
+- Engagement
+- Monetization data
+
+=====================================================
+2. VIDEO ANALYTICS PAGE (CLICKABLE VIDEO SYSTEM)
+=====================================================
+
+When user clicks ANY video in dashboard:
+
+SHOW FULL DETAILED ANALYTICS:
+
+VIDEO DATA:
+- Video Title
+- Publish Date
+- Views
+- Likes
+- Comments
+- Subscribers gained from this video
+- Watch time (hours)
+- Average view duration (AVD)
+- CTR (Click Through Rate)
+- Engagement rate
+
+RETENTION DATA:
+- Audience retention graph (real YouTube data)
+- Stayed vs dropped viewers
+- Watch curve timeline (0s → end)
+
+=====================================================
+3. DEVICE BREAKDOWN (REAL DATA)
+=====================================================
+
+Show analytics by device type:
+
+- Mobile
+- Desktop / PC
+- Tablet
+- TV
+- Other devices
+
+Must calculate from YouTube Analytics API:
+NOT STATIC VALUES.
+
+=====================================================
+4. TRAFFIC SOURCES (REAL YOUTUBE DATA)
+=====================================================
+
+Must show:
+
+- YouTube Search
+- Browse Features
+- Suggested Videos
+- External Sources
+- Direct / Other
+
+Each must show:
+- Percentage
+- Views contribution
+- Trend indicator
+
+=====================================================
+5. COUNTRY ANALYTICS
+=====================================================
+
+Show:
+
+- Top countries by views
+- India
+- Pakistan
+- USA
+- UK
+- Others
+
+Must be dynamically fetched from YouTube analytics.
+
+=====================================================
+6. AUDIENCE DEMOGRAPHICS
+=====================================================
+
+Must include:
+
+GENDER:
+- Male %
+- Female %
+- Other / Not specified
+
+AGE GROUPS:
+- 13–17
+- 18–24
+- 25–34
+- 35–44
+- 45–54
+- 55–64
+
+Must reflect REAL YouTube data per channel.
+
+=====================================================
+7. SUBSCRIBER ANALYTICS
+=====================================================
+
+Show per video:
+
+- Subscribers gained
+- Subscribers lost (if available)
+- Returning viewers
+- New viewers
+
+Also show:
+- Watch time contribution from subscribers vs non-subscribers
+
+=====================================================
+8. MONETIZATION PANEL (CRITICAL)
+=====================================================
+
+Must show:
+
+CHANNEL STATUS:
+- Monetized / Not Monetized
+
+REQUIREMENTS TRACKER:
+- 1000 subscribers
+- 4000 watch hours (or Shorts equivalent)
+
+PROGRESS BAR:
+- Watch hours completed
+- Remaining watch hours
+
+ESTIMATED REVENUE:
+- RPM (per country)
+- CPM (per niche)
+- Estimated earnings
+
+SPONSORSHIP SECTION:
+- Estimated sponsor rate per video
+- Based on niche + CTR + retention
+
+=====================================================
+9. SEO + VIDEO INSIGHTS
+=====================================================
+
+For each video:
+
+- CTR score (calculated)
+- Retention score
+- Hook effectiveness
+- Suggested improvements
+
+AI should analyze:
+- Title
+- Thumbnail
+- First 10 seconds performance
+
+=====================================================
+10. CONTENT PIPELINE CONNECTION
+=====================================================
+
+Each video must connect to pipeline:
+
+Idea → Script → Upload → Published → Analytics
+
+Status tracking:
+- Script completed
+- Video uploaded
+- Processing
+- Published
+- Optimized
+
+=====================================================
+11. DATA ARCHITECTURE (IMPORTANT)
+=====================================================
+
+Backend must:
+
+- Store per-user channel ID
+- Store access token securely
+- Refresh YouTube tokens automatically
+- Sync analytics every 1–6 hours
+
+Database tables:
+
+Users:
+- id
+- google_id
+- email
+- youtube_channel_id
+- access_token
+- refresh_token
+
+Videos:
+- video_id
+- user_id
+- title
+- stats_json
+
+Analytics:
+- video_id
+- views
+- ctr
+- watch_time
+- retention_json
+
+=====================================================
+12. REAL-TIME DASHBOARD
+=====================================================
+
+Dashboard must update:
+
+- Real-time views (last 48 hours)
+- Live subscriber count
+- Live traffic spikes
+
+Must use polling or webhook sync system.
+
+=====================================================
+13. UI REQUIREMENTS
+=====================================================
+
+UI must match YouTube Studio style:
+
+- Dark mode
+- Clean cards
+- Smooth graphs
+- Hover details
+- Clickable video analytics modal
+
+NO BROKEN UI.
+NO EMPTY STATES.
+
+=====================================================
+14. ERROR FIXES (MANDATORY)
+=====================================================
+
+Fix:
+
+- Wrong data showing between accounts
+- Missing CTR values
+- Empty traffic sources
+- Incorrect monetization status
+- No real-time updates
+
+=====================================================
+15. FINAL OUTPUT REQUIREMENT
+=====================================================
+
+System must behave EXACTLY like:
+
+YouTube Studio + VidIQ + SocialBlade combined
+
+But:
+- AI enhanced
+- per-user isolated
+- real-time synced
+
+NO FAKE DATA ALLOWED UNDER ANY CONDITION.
