@@ -2,37 +2,13 @@ import { Router, type IRouter } from "express";
 import { eq } from "drizzle-orm";
 import { db, usersTable, sessionsTable } from "@workspace/db";
 import { logger } from "../lib/logger";
-import crypto from "crypto";
+import { AuthController, getUserFromRequest, generateToken } from "../controllers/auth.controller";
 
 const router: IRouter = Router();
 
-function generateToken(): string {
-  return crypto.randomBytes(48).toString("hex");
-}
-
-async function getUserFromRequest(req: any): Promise<typeof usersTable.$inferSelect | null> {
-  const authHeader = req.headers.authorization;
-  const cookieToken = req.cookies?.session_token;
-  const token = authHeader?.replace("Bearer ", "") || cookieToken;
-  if (!token) return null;
-
-  const [session] = await db
-    .select()
-    .from(sessionsTable)
-    .where(eq(sessionsTable.token, token));
-
-  if (!session || session.expiresAt < new Date()) return null;
-
-  const [user] = await db
-    .select()
-    .from(usersTable)
-    .where(eq(usersTable.id, session.userId));
-
-  return user || null;
-}
-
 export { getUserFromRequest };
 
+// ─── GET /api/auth/me ──────────────────────────────────────────────────────────
 router.get("/auth/me", async (req, res): Promise<void> => {
   try {
     const user = await getUserFromRequest(req);
@@ -46,6 +22,7 @@ router.get("/auth/me", async (req, res): Promise<void> => {
       name: user.name,
       avatarUrl: user.avatarUrl,
       role: user.role,
+      googleId: user.googleId,
       youtubeChannelId: user.youtubeChannelId,
       youtubeChannelName: user.youtubeChannelName,
       youtubeChannelThumbnail: user.youtubeChannelThumbnail,
@@ -58,60 +35,70 @@ router.get("/auth/me", async (req, res): Promise<void> => {
   }
 });
 
+// ─── GET /api/auth/google — Initiate OAuth flow ────────────────────────────────
+router.get("/auth/google", (req, res): void => {
+  try {
+    const { redirectUrl } = AuthController.initiateGoogleAuth();
+    res.redirect(redirectUrl);
+  } catch (err) {
+    req.log.error({ err }, "Error initiating Google OAuth");
+    res.status(500).json({ error: "Failed to initiate Google login" });
+  }
+});
+
+// ─── GET /api/auth/google/callback — Handle OAuth callback ───────────────────
+router.get("/auth/google/callback", async (req, res): Promise<void> => {
+  try {
+    const { code, state, error } = req.query as Record<string, string>;
+
+    if (error) {
+      req.log.warn({ error }, "Google OAuth denied by user");
+      res.redirect("/login?error=oauth_denied");
+      return;
+    }
+
+    if (!code || !state) {
+      res.redirect("/login?error=missing_params");
+      return;
+    }
+
+    // Validate signed state (CSRF protection — stateless, no storage needed)
+    if (!AuthController.validateState(state)) {
+      req.log.warn({ receivedState: state }, "OAuth state validation failed");
+      res.redirect("/login?error=invalid_state");
+      return;
+    }
+
+    const { sessionToken, expiresAt } = await AuthController.handleGoogleCallback(code);
+
+    res.cookie("session_token", sessionToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      expires: expiresAt,
+    });
+
+    res.redirect("/dashboard");
+  } catch (err) {
+    req.log.error({ err }, "Error in Google OAuth callback");
+    const message = err instanceof Error ? err.message : "OAuth failed";
+    res.redirect(`/login?error=${encodeURIComponent(message)}`);
+  }
+});
+
+// ─── POST /api/auth/logout ────────────────────────────────────────────────────
 router.post("/auth/logout", async (req, res): Promise<void> => {
   try {
     const authHeader = req.headers.authorization;
     const cookieToken = req.cookies?.session_token;
     const token = authHeader?.replace("Bearer ", "") || cookieToken;
     if (token) {
-      await db.delete(sessionsTable).where(eq(sessionsTable.token, token));
+      await AuthController.logoutUser(token);
     }
     res.clearCookie("session_token");
     res.json({ success: true });
   } catch (err) {
     req.log.error({ err }, "Error in logout");
-    res.status(500).json({ error: "Internal server error" });
-  }
-});
-
-// Dev: create a demo session for testing
-router.post("/auth/dev-login", async (req, res): Promise<void> => {
-  try {
-    // Upsert demo user
-    const [existing] = await db
-      .select()
-      .from(usersTable)
-      .where(eq(usersTable.email, "demo@dljos.studio"));
-
-    let userId: number;
-    if (existing) {
-      userId = existing.id;
-    } else {
-      const [user] = await db
-        .insert(usersTable)
-        .values({
-          email: "demo@dljos.studio",
-          name: "Demo Creator",
-          role: "admin",
-          youtubeChannelName: "Demo Channel",
-          subscriptionPlan: "premium",
-        })
-        .returning();
-      userId = user.id;
-    }
-
-    const token = generateToken();
-    const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-    await db.insert(sessionsTable).values({ userId, token, expiresAt });
-
-    res.cookie("session_token", token, {
-      httpOnly: true,
-      expires: expiresAt,
-      sameSite: "lax",
-    });
-    res.json({ token, userId });
-  } catch (err) {
-    req.log.error({ err }, "Error in dev-login");
     res.status(500).json({ error: "Internal server error" });
   }
 });

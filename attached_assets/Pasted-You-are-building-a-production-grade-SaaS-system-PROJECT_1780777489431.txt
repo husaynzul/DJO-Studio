@@ -1,0 +1,258 @@
+You are building a production-grade SaaS system:
+
+PROJECT NAME:
+DLJOS Studio – YouTube Creator Intelligence OS
+
+GOAL:
+Implement a fully secure, multi-user Google OAuth authentication system with automatic YouTube channel integration, YouTube Analytics, and session-based user isolation.
+
+NO MOCK DATA.
+NO DEMO LOGIN.
+NO PARTIAL IMPLEMENTATION.
+
+=====================================================
+1. SYSTEM ARCHITECTURE OVERVIEW
+=====================================================
+
+Frontend:
+- React (Vite)
+- Dark premium dashboard UI (already exists)
+
+Backend:
+- Node.js / Express
+- REST API architecture
+
+Database:
+- PostgreSQL (via DATABASE_URL)
+
+Auth:
+- Google OAuth 2.0
+
+APIs:
+- YouTube Data API v3
+- YouTube Analytics API
+
+=====================================================
+2. REQUIRED ENVIRONMENT VARIABLES
+=====================================================
+
+Use ONLY environment variables (never hardcode):
+
+GOOGLE_CLIENT_ID=681517526590-vu05sk39632h2u90e9qcapm4ghjmatov.apps.googleusercontent.com
+
+GOOGLE_CLIENT_SECRET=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
+
+SESSION_SECRET=9f5a2c7d8e1b6a6f5c9d2e8a1b4f8c3a
+
+YouTube Analytics API AIzaSyATK5TSb58Dop52Vz6nlV7iZB998fbQ3s0
+
+YouTube Data API v3  AIzaSyBqVidu7nJuYdqh0cK05k7XwOwW8qB-m5U
+
+
+
+=====================================================
+3. GOOGLE OAUTH FLOW (CRITICAL CORE SYSTEM)
+=====================================================
+
+Implement full OAuth 2.0 Authorization Code Flow:
+
+STEP 1:
+User clicks:
+GET /api/auth/google
+
+→ Redirect user to Google OAuth consent screen
+
+STEP 2:
+Google redirects back to:
+GET /api/auth/google/callback?code=XXX&state=XXX
+
+STEP 3:
+Backend must:
+- Validate state parameter (CSRF protection)
+- Exchange authorization code for tokens
+- Receive:
+  - access_token
+  - refresh_token
+  - id_token
+
+STEP 4:
+Fetch Google user profile:
+- google_id
+- email
+- name
+- profile_picture
+
+STEP 5:
+Fetch YouTube channel automatically:
+- channelId
+- channel stats
+- upload playlist ID
+
+STEP 6:
+Store or update user in database
+
+STEP 7:
+Create secure session
+
+STEP 8:
+Redirect to dashboard
+
+=====================================================
+4. OAUTH HANDLER MODULE (MANDATORY)
+=====================================================
+
+Create a dedicated module:
+
+AuthController:
+
+Functions:
+- initiateGoogleAuth()
+- handleGoogleCallback()
+- refreshAccessToken()
+- logoutUser()
+
+Responsibilities:
+- Handle OAuth redirect
+- Handle callback logic
+- Token exchange
+- Token refresh
+- User creation/update
+- Session creation
+
+=====================================================
+5. SECURITY RULES (NON-NEGOTIABLE)
+=====================================================
+
+- Each user MUST have unique session
+- NEVER share tokens between users
+- Encrypt access_token and refresh_token before storing
+- Validate OAuth state parameter (CSRF protection)
+- Use secure cookies (httpOnly, secure, sameSite)
+- Prevent session fixation attacks
+
+=====================================================
+6. USER ISOLATION (CRITICAL)
+=====================================================
+
+Each logged-in user must ONLY see their own data.
+
+RULES:
+- Use Google ID as primary identity
+- Bind YouTube channel to that user
+- Fetch ONLY that user's analytics
+- No global/shared data allowed
+
+User A login → sees only User A YouTube data
+User B login → sees only User B YouTube data
+
+=====================================================
+7. YOUTUBE INTEGRATION
+=====================================================
+
+After OAuth login automatically fetch:
+
+YouTube Data API v3:
+- Channel info
+- Video list
+- Subscribers
+- Views
+- Uploads
+
+YouTube Analytics API:
+- CTR
+- AVD (Average View Duration)
+- Impressions
+- Watch time
+- Traffic sources
+- Audience geography
+- Engagement metrics
+
+ALL DATA MUST BE REAL (NO MOCK DATA)
+
+=====================================================
+8. DATABASE SCHEMA
+=====================================================
+
+TABLE: users
+
+- id (primary key)
+- google_id (unique)
+- email
+- name
+- picture
+- access_token (encrypted)
+- refresh_token (encrypted)
+- youtube_channel_id
+- created_at
+- updated_at
+
+TABLE: sessions
+
+- session_id
+- user_id
+- expires_at
+
+TABLE: analytics_cache (optional)
+- user_id
+- video_id
+- metrics_json
+- updated_at
+
+=====================================================
+9. REDIRECT URI CONFIGURATION (FIX REQUIRED)
+=====================================================
+
+Ensure Google Console includes:
+
+LOCAL:
+http://localhost:3000/api/auth/google/callback
+
+PRODUCTION:
+https://YOUR_REPLIT_DOMAIN/api/auth/google/callback
+
+=====================================================
+10. FIX EXISTING ISSUES
+=====================================================
+
+Must fix:
+
+- redirect_uri_mismatch
+- Cannot GET /api/auth/google
+- wrong user data being shown
+- session not persisting
+- callback not firing correctly
+
+=====================================================
+11. FINAL AUTH FLOW (END-TO-END)
+=====================================================
+
+User Flow:
+
+Login Button Click
+→ Google OAuth Redirect
+→ Consent Screen
+→ Callback Handler
+→ Token Exchange
+→ Fetch Google Profile
+→ Fetch YouTube Channel
+→ Store User in DB
+→ Create Session
+→ Load Dashboard
+→ Fetch Real Analytics
+
+=====================================================
+12. OUTPUT REQUIREMENTS
+=====================================================
+
+Deliver:
+
+- Fully working backend OAuth system
+- Complete auth controller module
+- Secure session handling
+- YouTube auto integration
+- Database integration
+- Production-ready security
+- Zero mock data
+- Fully multi-user isolated system
+
+SYSTEM MUST BE READY FOR PRODUCTION SAAS SCALE.

@@ -1,0 +1,187 @@
+
+You are building a production-grade SaaS system:
+
+PROJECT:
+DLJOS Studio – YouTube Creator Intelligence OS
+
+CORE GOAL:
+Build a fully working AI content generation system that can:
+- Generate YouTube scripts
+- Generate thumbnails
+- Generate AI videos
+- Process uploaded videos
+- Use multiple AI models dynamically
+
+NO MOCK OUTPUTS.
+NO FAKE GENERATION.
+ALL FEATURES MUST BE FUNCTIONAL.
+
+=====================================================
+1. AI MULTI-MODEL SYSTEM (CRITICAL)
+=====================================================
+
+Integrate AI routing system using these models:
+
+- OpenAI (GPT)
+- Anthropic Claude
+- Google Gemini
+- DeepSeek
+- xAI Grok
+- ElevenLabs (Voice)
+- Runway (Video generation)
+- Sora (if available via API or fallback system)
+
+IMPORTANT:
+- System must allow user to SELECT model manually OR use AUTO MODE
+- AUTO MODE chooses best AI based on task type:
+  - Script → Claude / GPT
+  - Ideas → GPT / Gemini
+  - Video → Runway / Sora
+  - Voice → ElevenLabs
+  - Analysis → DeepSeek / GPT
+
+=====================================================
+2. AI VIDEO GENERATION SYSTEM
+=====================================================
+
+Build a Video Generation Pipeline:
+
+Input:
+- Script OR uploaded video OR idea
+
+Process:
+1. Script breakdown into scenes
+2. Scene-based generation
+3. AI video generation per scene
+4. Merge scenes into final video
+
+Features:
+- Upload video support (user can upload own footage)
+- AI can enhance or extend uploaded videos
+- Scene regeneration option
+- Timeline-based editing structure
+
+Output:
+- Final YouTube-ready video
+
+=====================================================
+3. AI THUMBNAIL GENERATION SYSTEM
+=====================================================
+
+Must include:
+
+- Text-to-thumbnail generation
+- Viral CTR optimization thumbnails
+- Multiple variations (A/B testing)
+- Style selection:
+  - MrBeast style
+  - Documentary style
+  - Gaming style
+  - Minimal tech style
+
+AI must generate:
+- High CTR thumbnail suggestions
+- Title + thumbnail matching system
+- Click prediction score
+
+=====================================================
+4. SCRIPT TO VIDEO PIPELINE (CORE SYSTEM)
+=====================================================
+
+Flow:
+
+Idea → Script → Scene Breakdown → Video Generation → Thumbnail → SEO → Upload
+
+Each step must be AI-powered and connected.
+
+User can:
+- Edit script manually
+- Regenerate sections
+- Change AI model anytime
+
+=====================================================
+5. VIDEO UPLOAD + AI PROCESSING
+=====================================================
+
+Allow user to:
+- Upload video file
+- System analyzes video using AI:
+  - Scene detection
+  - Content summary
+  - Engagement prediction
+  - Improvement suggestions
+
+AI should suggest:
+- Better titles
+- Better thumbnails
+- Better hooks
+- SEO optimization
+
+=====================================================
+6. CONTENT PIPELINE SYSTEM
+=====================================================
+
+Implement full pipeline tracking:
+
+- Script status
+- Video status
+- Thumbnail status
+- SEO status
+- Publish readiness
+
+Each stage must be visible in dashboard.
+
+=====================================================
+7. API KEY SYSTEM (USER PROVIDED KEYS)
+=====================================================
+
+Do NOT hardcode keys.
+
+System must accept:
+
+OPENAI_API_KEY=
+ANTHROPIC_API_KEY=
+GOOGLE_GEMINI_API_KEY=
+DEEPSEEK_API_KEY=
+XAI_GROK_API_KEY=
+ELEVENLABS_API_KEY=
+RUNWAY_API_KEY=
+SORA_API_KEY (optional)
+
+User will provide these keys inside settings panel.
+
+=====================================================
+8. UI INTEGRATION RULE
+=====================================================
+
+All AI tools must integrate into existing UI:
+
+- AI Analysis Panel
+- Script Generator
+- Thumbnail Generator
+- Video Generator
+- SEO Assistant
+
+Keep UI consistent with existing dark SaaS design.
+
+=====================================================
+9. OUTPUT RULE
+=====================================================
+
+System must produce:
+
+- Real AI generated scripts
+- Real AI generated thumbnails
+- Real AI generated videos (or API-based rendering)
+- Real upload processing
+- No placeholder outputs
+
+=====================================================
+10. FINAL SYSTEM GOAL
+=====================================================
+
+DLJOS Studio must behave like:
+
+YouTube Studio + VidIQ + Runway + Canva + AI Film Generator
+
+Fully integrated AI content creation engine.

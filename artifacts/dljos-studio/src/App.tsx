@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Switch, Route, Router as WouterRouter, Redirect, useLocation } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -30,7 +31,9 @@ import AnalyticsTraffic from "@/pages/analytics/traffic-sources";
 import AnalyticsEngagement from "@/pages/analytics/engagement";
 import AnalyticsMonetization from "@/pages/analytics/monetization";
 import AnalyticsRealtime from "@/pages/analytics/realtime";
+import VideoAnalytics from "@/pages/analytics/video";
 import ScriptsList from "@/pages/content/scripts";
+import ContentCalendar from "@/pages/content/calendar";
 
 const Placeholder = ({ title }: { title: string }) => (
   <div className="flex items-center justify-center h-64 text-muted-foreground border border-dashed border-border rounded-lg">{title}</div>
@@ -49,6 +52,12 @@ function ProtectedRoute({ component: Component, ...rest }: any) {
   const { data: user, isLoading, error } = useGetMe({ query: { retry: false, queryKey: getGetMeQueryKey() } });
   const [_, setLocation] = useLocation();
 
+  useEffect(() => {
+    if (!isLoading && (!user || (error as any)?.status === 401)) {
+      setLocation("/login");
+    }
+  }, [isLoading, user, error, setLocation]);
+
   if (isLoading) {
     return (
       <div className="flex h-screen items-center justify-center bg-[#0a0a0a]">
@@ -58,8 +67,11 @@ function ProtectedRoute({ component: Component, ...rest }: any) {
   }
 
   if (!user || (error as any)?.status === 401) {
-    setLocation("/login");
-    return null;
+    return (
+      <div className="flex h-screen items-center justify-center bg-[#0a0a0a]">
+        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
   }
 
   return (
@@ -84,13 +96,14 @@ function Router() {
       <Route path="/analytics/traffic-sources" component={() => <ProtectedRoute component={AnalyticsTraffic} />} />
       <Route path="/analytics/engagement" component={() => <ProtectedRoute component={AnalyticsEngagement} />} />
       <Route path="/analytics/monetization" component={() => <ProtectedRoute component={AnalyticsMonetization} />} />
+      <Route path="/analytics/video/:videoId" component={() => <ProtectedRoute component={VideoAnalytics} />} />
 
       {/* Content */}
       <Route path="/content/pipeline" component={() => <ProtectedRoute component={ContentPipeline} />} />
       <Route path="/content/scripts" component={() => <ProtectedRoute component={ScriptsList} />} />
       <Route path="/content/thumbnails" component={() => <ProtectedRoute component={() => <Placeholder title="Thumbnails Gallery" />} />} />
       <Route path="/content/upload" component={() => <ProtectedRoute component={() => <Placeholder title="Upload Manager" />} />} />
-      <Route path="/content/calendar" component={() => <ProtectedRoute component={() => <Placeholder title="Content Calendar" />} />} />
+      <Route path="/content/calendar" component={() => <ProtectedRoute component={ContentCalendar} />} />
       <Route path="/scripts/:id" component={() => <ProtectedRoute component={ScriptStudio} />} />
 
       {/* AI Tools */}
