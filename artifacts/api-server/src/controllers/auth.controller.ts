@@ -318,9 +318,14 @@ export const AuthController = {
       const response = await fetch(`${YOUTUBE_ANALYTICS_URL}?${new URLSearchParams(params).toString()}`, {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
-      if (!response.ok) return null;
+      if (!response.ok) {
+        const errBody = await response.text().catch(() => "");
+        console.error(`[YT Analytics] ${response.status} for metrics=${metrics} dimensions=${dimensions ?? "none"}: ${errBody.slice(0, 300)}`);
+        return null;
+      }
       return response.json();
-    } catch {
+    } catch (err) {
+      console.error("[YT Analytics] fetch error:", err);
       return null;
     }
   },

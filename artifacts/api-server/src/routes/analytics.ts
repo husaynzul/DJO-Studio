@@ -33,16 +33,19 @@ function today(): string {
 async function getAccessToken(user: typeof usersTable.$inferSelect): Promise<string | null> {
   if (!user.youtubeAccessToken) return null;
   try {
-    const token = decryptToken(user.youtubeAccessToken);
-    return token;
+    return decryptToken(user.youtubeAccessToken);
   } catch {
-    // Try refresh
+    // Decrypt failed — try refresh
     if (user.youtubeRefreshToken) {
-      const refreshed = await AuthController.refreshAccessToken(user.youtubeRefreshToken);
-      if (refreshed) {
-        await db.update(usersTable).set({ youtubeAccessToken: refreshed.encryptedAccessToken }).where(eq(usersTable.id, user.id));
-        return refreshed.accessToken;
-      }
+      try {
+        const refreshed = await AuthController.refreshAccessToken(user.youtubeRefreshToken);
+        if (refreshed) {
+          await db.update(usersTable)
+            .set({ youtubeAccessToken: refreshed.encryptedAccessToken })
+            .where(eq(usersTable.id, user.id));
+          return refreshed.accessToken;
+        }
+      } catch { /* ignore */ }
     }
     return null;
   }
@@ -68,7 +71,7 @@ router.get("/analytics/performance", async (req, res): Promise<void> => {
         channelId,
         startDate,
         endDate,
-        "views,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,impressions,impressionClickThroughRate"
+        "views,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,impressions,impressionsClickThroughRate"
       );
 
       // Fetch daily views series
@@ -138,7 +141,7 @@ async function fetchTopVideos(accessToken: string, channelId: string, startDate:
       ids: `channel==${channelId}`,
       startDate,
       endDate,
-      metrics: "views,estimatedMinutesWatched,averageViewDuration,impressions,impressionClickThroughRate",
+      metrics: "views,estimatedMinutesWatched,averageViewDuration,impressions,impressionsClickThroughRate",
       dimensions: "video",
       sort: "-views",
       maxResults: "10",
@@ -467,7 +470,7 @@ router.get("/analytics/videos", async (req, res): Promise<void> => {
                   ids: `channel==${channelId}`,
                   startDate: daysAgo(365),
                   endDate: today(),
-                  metrics: "views,estimatedMinutesWatched,averageViewDuration,impressions,impressionClickThroughRate",
+                  metrics: "views,estimatedMinutesWatched,averageViewDuration,impressions,impressionsClickThroughRate",
                   dimensions: "video",
                   sort: "-views",
                   maxResults: "25",
@@ -639,7 +642,7 @@ router.get("/analytics/video/:videoId", async (req, res): Promise<void> => {
       // 2. Lifetime overview metrics
       analyticsQuery(
         accessToken, channelId, videoId,
-        "views,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,likes,dislikes,comments,shares,subscribersGained,impressions,impressionClickThroughRate",
+        "views,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,likes,comments,shares,subscribersGained,impressions,impressionsClickThroughRate",
       ),
       // 3. Daily view series (last 365 days)
       analyticsQuery(
@@ -714,8 +717,8 @@ router.get("/analytics/video/:videoId", async (req, res): Promise<void> => {
     };
     if (overviewData?.rows?.length) {
       const r = overviewData.rows[0];
-      // columns: views, estimatedMinutesWatched, averageViewDuration, averageViewPercentage,
-      //          likes, dislikes, comments, shares, subscribersGained, impressions, impressionClickThroughRate
+      // columns: views[0], estimatedMinutesWatched[1], averageViewDuration[2], averageViewPercentage[3],
+      //          likes[4], comments[5], shares[6], subscribersGained[7], impressions[8], impressionsClickThroughRate[9]
       overview = {
         views: Math.round(r[0] ?? 0),
         watchMinutes: Math.round(r[1] ?? 0),
@@ -724,11 +727,11 @@ router.get("/analytics/video/:videoId", async (req, res): Promise<void> => {
         avgViewDurationSecs: Math.round(r[2] ?? 0),
         avgViewPercentage: parseFloat((r[3] ?? 0).toFixed(1)),
         likes: Math.round(r[4] ?? 0),
-        comments: Math.round(r[6] ?? 0),
-        shares: Math.round(r[7] ?? 0),
-        subscribersGained: Math.round(r[8] ?? 0),
-        impressions: Math.round(r[9] ?? 0),
-        ctr: parseFloat(((r[10] ?? 0) * 100).toFixed(2)),
+        comments: Math.round(r[5] ?? 0),
+        shares: Math.round(r[6] ?? 0),
+        subscribersGained: Math.round(r[7] ?? 0),
+        impressions: Math.round(r[8] ?? 0),
+        ctr: parseFloat(((r[9] ?? 0) * 100).toFixed(2)),
       };
     }
 

@@ -39,8 +39,15 @@ export default function Login() {
   const errorMessages: Record<string, string> = {
     oauth_denied: "You denied access. Please try again and click Allow on the Google consent screen.",
     missing_params: "Invalid OAuth response. Please try again.",
+    invalid_state: "Security check failed. Please try signing in again.",
   };
-  const errorMessage = errorParam ? (errorMessages[errorParam] ?? `Google error: ${decodeURIComponent(errorParam)}`) : null;
+  const rawError = errorParam ? decodeURIComponent(errorParam) : null;
+  const isKnownError = rawError && errorMessages[rawError];
+  // Hide raw SQL/server errors — show a generic message instead
+  const isTechnicalError = rawError && (rawError.includes("query") || rawError.includes("Failed") || rawError.includes("Error:") || rawError.length > 120);
+  const errorMessage = rawError
+    ? (isKnownError ? errorMessages[rawError] : isTechnicalError ? "Sign-in failed due to a server error. Please try again — your data is safe." : `Sign-in error: ${rawError}`)
+    : null;
 
   return (
     <div className="min-h-screen bg-[#0a0a0a] flex flex-col items-center justify-center p-4">

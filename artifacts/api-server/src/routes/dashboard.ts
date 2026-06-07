@@ -21,12 +21,17 @@ async function getAccessToken(user: typeof usersTable.$inferSelect): Promise<str
   try {
     return decryptToken(user.youtubeAccessToken);
   } catch {
+    // Decrypt failed (key changed?) — try refresh token
     if (user.youtubeRefreshToken) {
-      const refreshed = await AuthController.refreshAccessToken(user.youtubeRefreshToken);
-      if (refreshed) {
-        await db.update(usersTable).set({ youtubeAccessToken: refreshed.encryptedAccessToken }).where(eq(usersTable.id, user.id));
-        return refreshed.accessToken;
-      }
+      try {
+        const refreshed = await AuthController.refreshAccessToken(user.youtubeRefreshToken);
+        if (refreshed) {
+          await db.update(usersTable)
+            .set({ youtubeAccessToken: refreshed.encryptedAccessToken })
+            .where(eq(usersTable.id, user.id));
+          return refreshed.accessToken;
+        }
+      } catch { /* ignore */ }
     }
     return null;
   }
@@ -45,7 +50,7 @@ router.get("/dashboard/stats", async (req, res): Promise<void> => {
         AuthController.fetchYouTubeChannel(accessToken),
         AuthController.fetchYouTubeAnalytics(
           accessToken, channelId, daysAgo(28), today(),
-          "views,estimatedMinutesWatched,averageViewDuration,impressions,impressionClickThroughRate,subscribersGained,subscribersLost,likes,comments,shares"
+          "views,estimatedMinutesWatched,averageViewDuration,impressions,impressionsClickThroughRate,subscribersGained,subscribersLost,likes,comments,shares"
         ),
         AuthController.fetchYouTubeAnalytics(
           accessToken, channelId, daysAgo(56), daysAgo(29),
@@ -220,7 +225,7 @@ router.get("/dashboard/top-videos", async (req, res): Promise<void> => {
                   ids: `channel==${user.youtubeChannelId}`,
                   startDate: daysAgo(365),
                   endDate: today(),
-                  metrics: "views,estimatedMinutesWatched,averageViewDuration,impressions,impressionClickThroughRate",
+                  metrics: "views,estimatedMinutesWatched,averageViewDuration,impressions,impressionsClickThroughRate",
                   dimensions: "video",
                   sort: "-views",
                   maxResults: "10",
@@ -523,7 +528,7 @@ router.get("/dashboard/ai-insights", async (req, res): Promise<void> => {
       const [analyticsData, channelData] = await Promise.all([
         AuthController.fetchYouTubeAnalytics(
           accessToken, user.youtubeChannelId, daysAgo(28), today(),
-          "views,estimatedMinutesWatched,impressions,impressionClickThroughRate,averageViewDuration"
+          "views,estimatedMinutesWatched,impressions,impressionsClickThroughRate,averageViewDuration"
         ).catch(() => null),
         AuthController.fetchYouTubeChannel(accessToken),
       ]);
@@ -631,7 +636,7 @@ router.get("/dashboard/performance-series", async (req, res): Promise<void> => {
       watchTime: "estimatedMinutesWatched",
       subscribers: "subscribersGained",
       impressions: "impressions",
-      ctr: "impressionClickThroughRate",
+      ctr: "impressionsClickThroughRate",
     };
 
     const ytMetric = validMetrics[metric] || "views";
