@@ -1,0 +1,2 @@
+- [Google OAuth setup](google-oauth.md) — Full OAuth 2.0 flow implemented; callback URI must match Google Console exactly
+- [Token encryption](token-encryption.md) — AES-256-GCM encryption for YouTube tokens stored in DB; key derived from SESSION_SECRET

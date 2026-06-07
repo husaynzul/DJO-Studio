@@ -1,0 +1,1268 @@
+DLJOS STUDIO — ULTIMATE MASTER BUILD PROMPT
+
+IMPORTANT:
+This is a NEW project.
+
+Project Name:
+DLJOS Studio
+
+This is NOT Pandazoo360.
+This is NOT IDEaxn.
+
+Build everything under the DLJOS Studio brand.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FIRST AND MOST IMPORTANT RULE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+I HAVE ALREADY UPLOADED MULTIPLE REFERENCE IMAGES.
+
+Before writing any code:
+
+1. Read ALL uploaded images carefully.
+2. Analyze ALL uploaded images carefully.
+3. Use ALL uploaded images as the FINAL UI/UX REFERENCE.
+4. Match layout, spacing, typography, hierarchy, structure, colors, navigation, cards, charts, node workflow and overall premium feel.
+5. The uploaded images are NOT inspiration only.
+6. The uploaded images are the PRIMARY DESIGN SOURCE.
+
+DO NOT redesign.
+
+DO NOT replace with your own design.
+
+DO NOT simplify.
+
+DO NOT create a different dashboard.
+
+DO NOT create a different node editor.
+
+Build the UI as close as technically possible to the uploaded images.
+
+You may adjust responsiveness and technical implementation, but the visual experience must remain faithful to the uploaded references.
+
+Study every uploaded image before implementation.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+CORE PRODUCT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+DLJOS Studio is a complete AI-powered Creator Operating System.
+
+The goal:
+
+A creator should be able to go from:
+
+Idea
+↓
+Research
+↓
+Script
+↓
+Thumbnail
+↓
+Video
+↓
+SEO
+↓
+Upload
+↓
+Analytics
+↓
+Growth Optimization
+
+without leaving DLJOS Studio.
+
+This is a production SaaS system.
+
+No fake data.
+
+No mock systems.
+
+No placeholder workflows.
+
+Everything must be real and functional.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+AUTHENTICATION SYSTEM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Implement:
+
+1. Google OAuth Login
+2. Email + OTP Login
+
+Google OAuth must:
+
+- Auto detect YouTube channel
+- Auto connect YouTube APIs
+- Create account automatically
+- Store user profile
+- Create secure session
+
+NO MANUAL YOUTUBE API KEY INPUT.
+
+REMOVE any "Import YouTube API Key" feature.
+
+User should simply:
+
+Continue With Google
+↓
+Authorize
+↓
+Channel Connected
+↓
+Data Starts Syncing
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+YOUTUBE INTEGRATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Automatically connect:
+
+YouTube Data API v3
+
+AND
+
+YouTube Analytics API
+
+after OAuth login.
+
+No manual API setup.
+
+No API upload forms.
+
+No API key import pages.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+REAL DATA RULE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ALL analytics must come from official YouTube APIs.
+
+AI must NEVER generate:
+
+- CTR
+- Views
+- AVD
+- Watch Time
+- Impressions
+- Revenue
+
+AI can only:
+
+- Analyze
+- Explain
+- Suggest
+- Recommend
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SIDEBAR STRUCTURE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Dashboard
+
+━━━━━━━━━━━━━━━━━━━━━
+ANALYTICS
+━━━━━━━━━━━━━━━━━━━━━
+
+Performance
+Real-time
+Audience
+Traffic Sources
+Engagement
+Monetization
+
+━━━━━━━━━━━━━━━━━━━━━
+CONTENT
+━━━━━━━━━━━━━━━━━━━━━
+
+Content Pipeline
+Scripts
+Thumbnails
+Upload
+Calendar
+
+━━━━━━━━━━━━━━━━━━━━━
+AI TOOLS
+━━━━━━━━━━━━━━━━━━━━━
+
+AI Analysis
+Ideas Generator
+Script Analysis
+Thumbnail Generation
+Video Generation
+SEO Assistant
+
+━━━━━━━━━━━━━━━━━━━━━
+RESEARCH
+━━━━━━━━━━━━━━━━━━━━━
+
+Competitor Analysis
+Trending Topics
+Keyword Research
+
+━━━━━━━━━━━━━━━━━━━━━
+PLAN
+━━━━━━━━━━━━━━━━━━━━━
+
+Subscription
+Billing & History
+Active Subscription
+
+━━━━━━━━━━━━━━━━━━━━━
+ACCOUNT
+━━━━━━━━━━━━━━━━━━━━━
+
+Integrations
+Profile
+Settings
+Need Help
+
+Logout
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+DASHBOARD
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Display:
+
+- Subscribers
+- Views
+- Watch Time
+- Revenue
+- CTR
+- AVD
+- Impressions
+- Upload Streak
+- Top Videos
+- Realtime Activity
+- AI Insights
+
+Premium clean layout matching uploaded dashboard images.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PERFORMANCE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Build a YouTube Studio level analytics dashboard.
+
+Show:
+
+- CTR
+- Average View Duration
+- Watch Time
+- Impressions
+- Reach
+- Revenue
+- RPM
+- CPM
+- First Hour Performance
+- First 24 Hour Performance
+- Top Performing Videos
+- Retention Graphs
+
+Use real API data.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+REAL-TIME
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Show:
+
+- Last 60 minutes views
+- Last 48 hours views
+- Live subscriber changes
+- Realtime top videos
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+AUDIENCE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Show:
+
+- Age
+- Gender
+- Geography
+- Returning Viewers
+- New Viewers
+- Viewer Activity Times
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+TRAFFIC SOURCES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Show:
+
+- Browse Features
+- Suggested Videos
+- Search
+- External
+- Playlists
+- Direct Sources
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ENGAGEMENT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Show:
+
+- Likes
+- Comments
+- Shares
+- Engagement Rate
+
+AI should explain engagement patterns.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+MONETIZATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Show available monetization data.
+
+Display:
+
+- Revenue
+- RPM
+- CPM
+- Earnings Trends
+- Monetization Status
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+CONTENT PIPELINE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Workflow:
+
+Idea
+↓
+Research
+↓
+Script
+↓
+Thumbnail
+↓
+Video
+↓
+SEO
+↓
+Upload
+↓
+Published
+
+Drag-and-drop workflow.
+
+Status tracking.
+
+File attachments.
+
+Version history.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SCRIPT STUDIO
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+MUST MATCH uploaded node-editor reference image.
+
+Infinite canvas.
+
+Node based.
+
+Visual connections.
+
+Research Panel
+Canvas
+Reference Panel
+
+Workflow:
+
+Topic
+↓
+Research
+↓
+Competitor Analysis
+↓
+References
+↓
+AI Model
+↓
+Hook Generator
+↓
+Story Builder
+↓
+Retention Builder
+↓
+Final Script
+
+AI Models:
+
+- ChatGPT
+- Claude
+- Gemini
+- DeepSeek
+- Grok
+- Auto Mode
+
+Generate:
+
+- 1000 words
+- 3000 words
+- 5000 words
+- 10000 words
+- 20000 words
+
+Natural human style.
+
+Not robotic.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+AI ANALYSIS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Scan entire channel.
+
+Find:
+
+- Best video
+- Worst video
+- Weak hooks
+- Retention drops
+- Thumbnail weaknesses
+- Growth opportunities
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+IDEAS GENERATOR
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Generate ideas using:
+
+- Competitors
+- Trends
+- Search demand
+- Audience behavior
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SCRIPT ANALYSIS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Analyze:
+
+- Hook quality
+- Retention potential
+- Story flow
+- Viewer psychology
+
+Provide improvement suggestions.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+THUMBNAIL GENERATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Generate:
+
+- 4K thumbnails
+- HDR thumbnails
+- YouTube style thumbnails
+
+Include:
+
+- Thumbnail scoring
+- CTR prediction
+- A/B testing
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+VIDEO GENERATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Build complete AI video workflow.
+
+Support integrations with:
+
+- Google Veo
+- Runway
+- Kling
+- OpenAI video models (if available)
+- Other supported providers
+
+Features:
+
+- Scene planning
+- Shot planning
+- Visual prompts
+- B-roll generation
+- Storyboard generation
+
+Do not claim integrations that are unavailable; implement provider-based architecture and support configured APIs.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SEO ASSISTANT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Generate:
+
+- Titles
+- Descriptions
+- Tags
+- Chapters
+
+Analyze:
+
+- Ranking opportunities
+- Keyword competition
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+COMPETITOR ANALYSIS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Track competitors.
+
+Show:
+
+- Top videos
+- Upload patterns
+- Thumbnail patterns
+- Topic trends
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+TRENDING TOPICS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Aggregate trends from supported sources.
+
+Recommend content opportunities.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+KEYWORD RESEARCH
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Show:
+
+- Search demand
+- Competition
+- Related keywords
+- Long-tail opportunities
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SUBSCRIPTION SYSTEM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Plans:
+
+- Basic
+- Silver
+- Gold
+- Premium
+
+Premium tools locked until subscription is active.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PAYMENT APPROVAL SYSTEM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+User Workflow:
+
+Choose Plan
+↓
+Upload Payment Screenshot
+↓
+Submit Request
+↓
+Admin Review
+↓
+Approve
+↓
+Subscription Activated
+
+Fix any broken request flow.
+
+Every request MUST appear inside admin panel.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ADMIN PANEL (MANDATORY)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Create a completely separate professional admin panel.
+
+Path:
+
+/admin
+
+WordPress-style administration system.
+
+Owner-only access.
+
+RBAC required.
+
+Modules:
+
+- Dashboard
+- Users
+- Subscription Requests
+- Revenue Analytics
+- Billing Management
+- System Health
+- OAuth Health
+- API Health
+- Email Health
+- Logs
+- Activity Tracking
+- AI Usage Analytics
+- Testing Center
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SUBSCRIPTION APPROVAL CENTER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Admin can:
+
+- Approve
+- Reject
+- Hold
+
+View:
+
+- User
+- Plan
+- Screenshot
+- Timestamp
+- Status
+
+When approved:
+
+- Activate plan
+- Set expiry
+- Grant access
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+EMAIL SYSTEM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Do NOT store Gmail passwords.
+
+Use proper email infrastructure.
+
+Notifications:
+
+- New subscription request
+- Approval
+- Rejection
+- Expiry reminders
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SYSTEM HEALTH
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Admin page:
+
+/admin/system-health
+
+Monitor:
+
+- Database
+- OAuth
+- Queue
+- Email
+- YouTube APIs
+- Background jobs
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+DESIGN SYSTEM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Mandatory:
+
+- Match uploaded images
+- Dark graphite theme
+- Clean layout
+- Bold typography
+- Premium spacing
+- TradingView-level cleanliness
+- YouTube Studio-level organization
+- Professional SaaS feel
+
+Uploaded images are the visual source of truth.
+
+Analyze all uploaded images before implementation.
+
+Replicate their UI structure and UX flow as closely as possible.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+TECH STACK
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Frontend:
+- Next.js
+- Tailwind CSS
+
+Backend:
+- Node.js
+
+Database:
+- PostgreSQL
+
+Cache/Queue:
+- Redis
+
+Authentication:
+- Google OAuth
+- Email OTP
+
+Architecture:
+- Modular
+- Production-ready
+- Scalable
+
+Build a real SaaS platform, not a prototype.
+
+
+PROJECT TYPE
+
+DLJOS Studio is a WEB APPLICATION.
+
+NOT a mobile app.
+NOT a desktop app.
+NOT a browser extension.
+
+Build it as a premium SaaS web platform.
+
+=================================================
+PLATFORM TYPE
+=================================================
+
+Desktop First Web Application
+
+Primary Users:
+- YouTube Creators
+- Content Agencies
+- Faceless Channel Owners
+- Video Editors
+- Social Media Teams
+
+=================================================
+SCREEN OPTIMIZATION
+=================================================
+
+Priority:
+
+1. Desktop (1920x1080+)
+2. Laptop (1366x768+)
+3. Tablet
+4. Mobile Responsive
+
+The UI must be optimized for large screens.
+
+=================================================
+LAYOUT STYLE
+=================================================
+
+Use professional SaaS layout:
+
+┌─────────────────────────────────────┐
+│ Top Navigation                      │
+├───────┬─────────────────────────────┤
+│       │                             │
+│ Left  │ Main Workspace              │
+│ Menu  │                             │
+│       │                             │
+├───────┴─────────────────────────────┤
+│ Optional Right Context Panel        │
+└─────────────────────────────────────┘
+
+=================================================
+REFERENCE IMAGES
+=================================================
+
+I have uploaded UI reference images.
+
+IMPORTANT:
+
+Analyze ALL uploaded images.
+
+Those images define:
+
+- Dashboard UI
+- Sidebar UI
+- Analytics Layout
+- Card Design
+- Script Studio Layout
+- Node Canvas Layout
+- Workflow Design
+- Visual Hierarchy
+
+Build the website to match those uploaded images as closely as possible.
+
+DO NOT redesign.
+
+DO NOT replace with another SaaS template.
+
+DO NOT create your own layout.
+
+Convert the uploaded images into fully functional web application pages.
+
+=================================================
+USER EXPERIENCE
+=================================================
+
+The platform should feel like:
+
+- YouTube Studio
+- TradingView
+- Notion
+- Poppy AI
+
+combined into one creator operating system.
+
+=================================================
+WORKSPACE EXPERIENCE
+=================================================
+
+Users should be able to:
+
+Idea
+↓
+Research
+↓
+Script
+↓
+Thumbnail
+↓
+Video
+↓
+SEO
+↓
+Upload
+↓
+Analytics
+
+inside one web application.
+
+No need to leave DLJOS Studio.
+
+=================================================
+FINAL RULE
+=================================================
+
+Treat uploaded images as the approved final design.
+
+Implement them into a working SaaS web application.
+
+UI/UX must stay faithful to uploaded references.
+Functionality should be production-ready.
+
+RESPONSIVE DESIGN REQUIREMENT (MANDATORY)
+
+DLJOS Studio is a web application that must work perfectly on BOTH desktop and mobile.
+
+DO NOT build desktop-only pages.
+
+DO NOT build mobile-only pages.
+
+The entire system must be fully responsive.
+
+=================================================
+DESKTOP
+=================================================
+
+Desktop is the primary experience.
+
+Large screens should display:
+
+- Full sidebar
+- Full analytics dashboards
+- Multi-column layouts
+- Node-based script workspace
+- Large charts
+- Multiple panels
+
+=================================================
+LAPTOP
+=================================================
+
+Automatically adapt spacing and panels.
+
+No broken layouts.
+
+No horizontal scrolling.
+
+=================================================
+TABLET
+=================================================
+
+Responsive grid system.
+
+Collapsible sidebar.
+
+Optimized workspace.
+
+=================================================
+MOBILE
+=================================================
+
+Mobile must remain fully usable.
+
+Requirements:
+
+- Responsive sidebar menu
+- Collapsible navigation
+- Touch-friendly controls
+- Responsive charts
+- Responsive tables
+- Responsive cards
+- Responsive forms
+
+No elements should overflow screen width.
+
+No cut-off text.
+
+No broken cards.
+
+No hidden buttons.
+
+=================================================
+SCRIPT STUDIO
+=================================================
+
+Desktop:
+- Full node canvas
+
+Mobile:
+- Scrollable canvas
+- Zoom controls
+- Touch drag support
+
+=================================================
+ANALYTICS
+=================================================
+
+Desktop:
+- Multi-column dashboard
+
+Mobile:
+- Stacked analytics cards
+- Responsive graphs
+- Swipe-friendly sections
+
+=================================================
+ADMIN PANEL
+=================================================
+
+Admin panel must also be fully responsive.
+
+Everything available on desktop must remain accessible on mobile.
+
+=================================================
+FINAL RULE
+=================================================
+
+The application must look professional on:
+
+- Mobile
+- Tablet
+- Laptop
+- Desktop
+- Ultrawide screens
+
+No UI breaking at any screen size.
+
+Test all pages for responsiveness before deployment.
+
+IMPORTANT: Before writing ANY code, read ALL uploaded reference images carefully.
+
+Do NOT start implementation until every uploaded image has been analyzed.
+
+The uploaded images are the approved UI/UX design for DLJOS Studio.
+
+Study in detail:
+
+* Dashboard layout
+* Sidebar structure
+* Card styles
+* Charts
+* Analytics sections
+* Colors
+* Typography
+* Spacing
+* Script Studio node workflow
+* Canvas structure
+* Panel layouts
+* User experience flow
+
+Build the application based on those uploaded images.
+
+Do NOT redesign.
+Do NOT replace with another template.
+Do NOT simplify.
+Do NOT create your own dashboard.
+
+Convert the uploaded images into a fully functional SaaS web application.
+
+Use the uploaded dashboard image as the dashboard design source.
+
+Use the uploaded Script Studio image as the Script Studio design source.
+
+Maintain the same visual style, same premium feel, same workflow structure, same hierarchy, and same user experience.
+
+Only adjust where technically required for responsiveness, functionality, and production implementation.
+
+The final result must look and feel as close as possible to the uploaded reference images on:
+
+* Desktop
+* Laptop
+* Tablet
+* Mobile
+
+Read all project requirements previously provided and combine them with the uploaded images before implementation.
+
+The uploaded images are the primary source of truth for UI and UX.
+IMPORTANT:
+
+I already have ALL required credentials and APIs.
+
+Assume the following are already available and provided by me:
+
+* Google OAuth Client ID
+* Google OAuth Client Secret
+* YouTube Data API v3
+* YouTube Analytics API
+* OpenAI API
+* Anthropic Claude API
+* Google Gemini API
+* Grok API
+* DeepSeek API
+* OpenRouter API
+* ElevenLabs API
+* Image Generation APIs
+* Video Generation APIs
+* Any additional AI provider APIs
+
+DO NOT leave integrations incomplete.
+
+DO NOT create placeholder integrations.
+
+DO NOT create "Coming Soon" functionality.
+
+DO NOT skip implementation because API credentials are not yet connected.
+
+Instead:
+
+1. Build the complete integration architecture.
+2. Create all backend services.
+3. Create all API connectors.
+4. Create all database models.
+5. Create all settings pages.
+6. Create all provider management systems.
+7. Create all AI routing systems.
+8. Create all OAuth flows.
+
+If any API key is not yet entered, the system should simply show:
+
+"Provider Not Connected"
+
+and allow me to connect it later.
+
+For YouTube:
+
+I already have:
+
+* Google OAuth
+* YouTube Data API v3
+* YouTube Analytics API
+
+Use Google OAuth only.
+
+DO NOT ask users for YouTube API keys.
+
+After login:
+
+* Detect channel automatically
+* Connect account automatically
+* Sync videos automatically
+* Sync analytics automatically
+
+Build the entire platform assuming all required APIs will be connected.
+
+Focus on creating a fully working production-ready architecture, workflows, UI, backend services, admin systems, analytics systems, AI systems, and integrations.
+
+Do not stop implementation waiting for credentials.
+
+Everything must be ready for API connection and deployment.
+Agar **sirf tumhari APIs use hongi** aur users apni APIs nahi denge, to system kuch is tarah ka hoga:
+
+### YouTube Integration ke liye
+
+User ko **YouTube API Key dene ki zaroorat nahi hogi**.
+
+Sirf:
+
+* Google OAuth Client ID
+* Google OAuth Client Secret
+
+tumhare paas hona chahiye.
+
+User flow:
+
+```text
+Continue With Google
+        ↓
+Google OAuth Permission
+        ↓
+YouTube Channel Detect
+        ↓
+Access Token Generate
+        ↓
+YouTube Data API Access
+        ↓
+YouTube Analytics API Access
+```
+
+User ko kuch enter nahi karna padega.
+
+---
+
+### Google OAuth ke liye kya chahiye?
+
+Google Cloud Console mein:
+
+* OAuth Consent Screen
+* OAuth Client ID
+* OAuth Client Secret
+
+Scopes:
+
+```text
+openid
+email
+profile
+https://www.googleapis.com/auth/youtube.readonly
+https://www.googleapis.com/auth/youtube.force-ssl
+https://www.googleapis.com/auth/yt-analytics.readonly
+```
+
+---
+
+### YouTube Analytics dikhane ke liye
+
+OAuth mandatory hai.
+
+Tabhi real data milega:
+
+* CTR
+* AVD
+* Impressions
+* Traffic Sources
+* Audience
+* Watch Time
+* Retention
+
+---
+
+### AI Side ke liye
+
+Agar sab users tumhari APIs use karenge to tumhe backend mein APIs rakhni hongi:
+
+#### Required
+
+* OpenAI API Key
+* Claude API Key
+* Gemini API Key
+* Grok API Key
+* DeepSeek API Key
+* OpenRouter API Key
+
+#### Image
+
+* OpenAI Images
+* Flux API
+
+#### Video
+
+* Veo API (agar available)
+* Runway API
+* Kling API
+
+#### Voice
+
+* ElevenLabs API
+
+---
+
+### Replit Secrets mein store karo
+
+Kabhi frontend mein expose mat karo.
+
+Example:
+
+```env
+OPENAI_API_KEY=
+CLAUDE_API_KEY=
+GEMINI_API_KEY=
+GROK_API_KEY=
+DEEPSEEK_API_KEY=
+OPENROUTER_API_KEY=
+
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+
+ELEVENLABS_API_KEY=
+```
+
+---
+
+### DLJOS Studio ke liye minimum required
+
+Agar budget bachana hai to start mein:
+
+```text
+Google OAuth
+YouTube Data API v3
+YouTube Analytics API
+
+OpenAI
+Claude
+Gemini
+
+ElevenLabs
+```
+
+Ye 90% features cover kar dega:
+
+* YouTube Studio Analytics
+* Script Writing
+* AI Analysis
+* SEO
+* Ideas Generator
+* AI Chat
+* Voice Generation
+
+Baad mein:
+
+* Grok
+* DeepSeek
+* Runway
+* Kling
+* Veo
+
+add kar sakte ho.
+
+### Sabse important baat
+
+**YouTube Data API v3 aur YouTube Analytics API enable karni hongi Google Cloud project mein.**
+
+Sirf OAuth bana lene se CTR, AVD, Impressions aur Analytics data nahi aayega jab tak:
+
+* YouTube Data API v3 = Enabled
+* YouTube Analytics API = Enabled
+
+na ho.
+
+DLJOS Studio ke current plan ke hisaab se ye APIs mandatory hain:
+
+✅ Google OAuth
+✅ YouTube Data API v3
+✅ YouTube Analytics API
+✅ OpenAI
+✅ Claude
+✅ Gemini
+✅ ElevenLabs
+
+Baaki AI providers optional upgrades hain.
+
