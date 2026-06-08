@@ -148,7 +148,9 @@ router.get("/dashboard/stats", async (req, res): Promise<void> => {
       res.json({
         subscribers: channelData?.subscriberCount ?? null,
         subscribersDelta: null,
-        views: Math.round(views),
+        views: (period === "lifetime" && Math.round(views) === 0 && (channelData?.viewCount ?? 0) > 0)
+          ? (channelData!.viewCount as number)
+          : Math.round(views),
         viewsDelta: period !== "lifetime" ? delta(views, prevViews) : null,
         watchTimeHours: Math.round(watchMinutes / 60),
         watchTimeDelta: period !== "lifetime" ? delta(watchMinutes, prevWatchMinutes) : null,
@@ -418,16 +420,18 @@ router.get("/dashboard/traffic-sources", async (req, res): Promise<void> => {
         YT_SEARCH: "YouTube Search",
         BROWSE_FEATURES: "Browse / Shorts Feed",
         RELATED_VIDEO: "Suggested Videos",
-        EXT_URL: "External Sites & Apps",
+        EXT_URL: "External",
         NO_LINK_OTHER: "Direct / Unknown",
         SUBSCRIBER: "Subscriptions",
         CHANNEL_PAGE: "Channel Pages",
+        YT_CHANNEL: "Channel Pages",
         END_SCREEN: "End Screens",
         NOTIFICATION: "Notifications",
         PLAYLIST: "Playlists",
         SHORTS: "Shorts Feed",
         ADVERTISING: "Advertising",
         HASHTAG_PAGES: "Hashtag Pages",
+        HASHTAGS: "Hashtag Pages",
         NO_LINK_EMBEDDED: "Embedded Player",
         YT_OTHER_PAGE: "Other YouTube Features",
       };
@@ -505,11 +509,14 @@ router.get("/dashboard/audience", async (req, res): Promise<void> => {
       const totalGender = malePct + femalePct + otherPct || 1;
 
       // Age groups per gender (for grouped bar chart)
-      const ageGenderMap: Record<string, { male: number; female: number; other: number }> = {};
       const AGE_LABELS: Record<string, string> = {
         "age13-17": "13–17", "age18-24": "18–24", "age25-34": "25–34",
         "age35-44": "35–44", "age45-54": "45–54", "age55-64": "55–64", "age65-": "65+",
       };
+      const AGE_ORDER = ["13–17", "18–24", "25–34", "35–44", "45–54", "55–64", "65+"];
+      // Pre-populate all standard age groups with 0 so chart always shows every bar
+      const ageGenderMap: Record<string, { male: number; female: number; other: number }> = {};
+      for (const label of AGE_ORDER) ageGenderMap[label] = { male: 0, female: 0, other: 0 };
       for (const r of (ageGenderData?.rows ?? [])) {
         const age = AGE_LABELS[r[0] as string] ?? r[0];
         const gender = r[1] as string;
@@ -519,14 +526,16 @@ router.get("/dashboard/audience", async (req, res): Promise<void> => {
         else if (gender === "FEMALE") ageGenderMap[age].female += pct;
         else ageGenderMap[age].other += pct;
       }
-      const AGE_ORDER = ["13–17", "18–24", "25–34", "35–44", "45–54", "55–64", "65+"];
-      const ageGroups = Object.entries(ageGenderMap).map(([range, g]) => ({
-        range,
-        male: parseFloat(g.male.toFixed(1)),
-        female: parseFloat(g.female.toFixed(1)),
-        other: parseFloat(g.other.toFixed(1)),
-        total: parseFloat((g.male + g.female + g.other).toFixed(1)),
-      })).sort((a, b) => AGE_ORDER.indexOf(a.range) - AGE_ORDER.indexOf(b.range));
+      const ageGroups = AGE_ORDER.map(range => {
+        const g = ageGenderMap[range];
+        return {
+          range,
+          male: parseFloat(g.male.toFixed(1)),
+          female: parseFloat(g.female.toFixed(1)),
+          other: parseFloat(g.other.toFixed(1)),
+          total: parseFloat((g.male + g.female + g.other).toFixed(1)),
+        };
+      });
 
       // Countries with names
       const countryRows = countryData?.rows ?? [];
@@ -556,9 +565,9 @@ router.get("/dashboard/audience", async (req, res): Promise<void> => {
       res.json({
         ageGroups,
         genderSplit: {
-          male: parseFloat(((malePct / totalGender) * 100).toFixed(1)),
-          female: parseFloat(((femalePct / totalGender) * 100).toFixed(1)),
-          other: parseFloat(((otherPct / totalGender) * 100).toFixed(1)),
+          male: parseFloat(malePct.toFixed(1)),
+          female: parseFloat(femalePct.toFixed(1)),
+          other: parseFloat(otherPct.toFixed(1)),
         },
         topCountries,
         deviceTypes,

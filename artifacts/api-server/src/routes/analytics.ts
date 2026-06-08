@@ -6,6 +6,24 @@ import { AuthController, decryptToken } from "../controllers/auth.controller";
 
 const router: IRouter = Router();
 
+const COUNTRY_NAMES: Record<string, string> = {
+  AF: "Afghanistan", AL: "Albania", DZ: "Algeria", AR: "Argentina", AU: "Australia",
+  AT: "Austria", AZ: "Azerbaijan", BD: "Bangladesh", BE: "Belgium", BR: "Brazil",
+  BG: "Bulgaria", CA: "Canada", CL: "Chile", CN: "China", CO: "Colombia",
+  HR: "Croatia", CZ: "Czech Republic", DK: "Denmark", EG: "Egypt", EE: "Estonia",
+  FI: "Finland", FR: "France", GE: "Georgia", DE: "Germany", GH: "Ghana",
+  GR: "Greece", HU: "Hungary", IN: "India", ID: "Indonesia", IQ: "Iraq",
+  IE: "Ireland", IL: "Israel", IT: "Italy", JP: "Japan", JO: "Jordan",
+  KZ: "Kazakhstan", KE: "Kenya", KR: "South Korea", KW: "Kuwait", LB: "Lebanon",
+  MY: "Malaysia", MX: "Mexico", MA: "Morocco", NL: "Netherlands", NZ: "New Zealand",
+  NG: "Nigeria", NO: "Norway", PK: "Pakistan", PE: "Peru", PH: "Philippines",
+  PL: "Poland", PT: "Portugal", QA: "Qatar", RO: "Romania", RU: "Russia",
+  SA: "Saudi Arabia", RS: "Serbia", SG: "Singapore", ZA: "South Africa", ES: "Spain",
+  SE: "Sweden", CH: "Switzerland", TW: "Taiwan", TH: "Thailand", TR: "Turkey",
+  UA: "Ukraine", AE: "United Arab Emirates", GB: "United Kingdom", US: "United States",
+  UZ: "Uzbekistan", VN: "Vietnam", YE: "Yemen", NP: "Nepal",
+};
+
 function generateSeries(days: number, base: number, variance: number) {
   const series = [];
   const now = new Date();
@@ -228,7 +246,7 @@ router.get("/analytics/audience", async (req, res): Promise<void> => {
         ).catch(() => null),
       ]);
 
-      // Compute gender split from age+gender rows
+      // Compute gender split from age+gender rows (raw percentages, no renormalization)
       let malePct = 0, femalePct = 0, otherPct = 0;
       for (const r of (ageGenderData?.rows ?? [])) {
         const gender = r[1] as string;
@@ -237,19 +255,20 @@ router.get("/analytics/audience", async (req, res): Promise<void> => {
         else if (gender === "FEMALE") femalePct += pct;
         else otherPct += pct;
       }
-      const totalGender = malePct + femalePct + otherPct || 1;
 
       // Aggregate age groups: sum viewerPercentage across genders per age range
-      const ageMap: Record<string, number> = {};
-      for (const r of (ageGenderData?.rows ?? [])) {
-        const age = r[0] as string;
-        const pct = parseFloat(r[2] ?? 0);
-        ageMap[age] = (ageMap[age] ?? 0) + pct;
-      }
       const AGE_LABELS: Record<string, string> = {
         "age13-17": "13–17", "age18-24": "18–24", "age25-34": "25–34",
         "age35-44": "35–44", "age45-54": "45–54", "age55-64": "55–64", "age65-": "65+",
       };
+      const AGE_ORDER_AUD = ["13–17", "18–24", "25–34", "35–44", "45–54", "55–64", "65+"];
+      const ageMap: Record<string, number> = {};
+      for (const label of AGE_ORDER_AUD) ageMap[label] = 0;
+      for (const r of (ageGenderData?.rows ?? [])) {
+        const age = AGE_LABELS[r[0] as string] ?? r[0];
+        const pct = parseFloat(r[2] ?? 0);
+        ageMap[age] = (ageMap[age] ?? 0) + pct;
+      }
 
       // Device type query
       const [deviceData] = await Promise.all([
@@ -261,22 +280,23 @@ router.get("/analytics/audience", async (req, res): Promise<void> => {
         GAME_CONSOLE: "Game Console", UNKNOWN_PLATFORM: "Other",
       };
 
+      const geoRows = geoData?.rows ?? [];
+      const totalGeoViews = geoRows.reduce((s: number, r: any[]) => s + (r[1] ?? 0), 0);
       res.json({
-        ageGroups: Object.entries(ageMap).map(([range, pct]) => ({
-          range: AGE_LABELS[range] ?? range,
-          percentage: parseFloat(pct.toFixed(1)),
-        })).sort((a, b) => {
-          const order = ["13–17","18–24","25–34","35–44","45–54","55–64","65+"];
-          return order.indexOf(a.range) - order.indexOf(b.range);
-        }),
+        ageGroups: AGE_ORDER_AUD.map(range => ({
+          range,
+          percentage: parseFloat((ageMap[range] ?? 0).toFixed(1)),
+        })),
         genderSplit: {
-          male: parseFloat(((malePct / totalGender) * 100).toFixed(1)),
-          female: parseFloat(((femalePct / totalGender) * 100).toFixed(1)),
-          other: parseFloat(((otherPct / totalGender) * 100).toFixed(1)),
+          male: parseFloat(malePct.toFixed(1)),
+          female: parseFloat(femalePct.toFixed(1)),
+          other: parseFloat(otherPct.toFixed(1)),
         },
-        topCountries: (geoData?.rows ?? []).slice(0, 15).map((r: any[]) => ({
+        topCountries: geoRows.slice(0, 20).map((r: any[]) => ({
           countryCode: r[0],
+          countryName: COUNTRY_NAMES[r[0]] ?? r[0],
           views: Math.round(r[1] ?? 0),
+          percentage: totalGeoViews > 0 ? parseFloat(((r[1] / totalGeoViews) * 100).toFixed(1)) : 0,
         })),
         deviceTypes: (deviceData?.rows ?? []).map((r: any[]) => ({
           device: DEVICE_LABELS[r[0]] ?? r[0],
@@ -328,18 +348,22 @@ router.get("/analytics/traffic-sources", async (req, res): Promise<void> => {
 
       const TRAFFIC_LABELS: Record<string, string> = {
         YT_SEARCH: "YouTube Search",
-        BROWSE_FEATURES: "Browse Features",
+        BROWSE_FEATURES: "Browse / Shorts Feed",
         RELATED_VIDEO: "Suggested Videos",
         EXT_URL: "External",
-        NO_LINK_OTHER: "Other",
+        NO_LINK_OTHER: "Direct / Unknown",
         SUBSCRIBER: "Subscriptions",
-        CHANNEL_PAGE: "Channel Page",
+        CHANNEL_PAGE: "Channel Pages",
+        YT_CHANNEL: "Channel Pages",
         END_SCREEN: "End Screens",
         NOTIFICATION: "Notifications",
         PLAYLIST: "Playlists",
         SHORTS: "Shorts Feed",
         ADVERTISING: "Advertising",
         HASHTAG_PAGES: "Hashtag Pages",
+        HASHTAGS: "Hashtag Pages",
+        NO_LINK_EMBEDDED: "Embedded Player",
+        YT_OTHER_PAGE: "Other YouTube Features",
       };
 
       const rows = trafficData?.rows ?? [];
@@ -438,7 +462,7 @@ router.get("/analytics/monetization", async (req, res): Promise<void> => {
     const SUB_THRESHOLD = 1000;
     const WATCH_HOURS_THRESHOLD = 4000;
 
-    // Fetch channel info (subscribers), 365-day watch time, and revenue data in parallel
+    // Fetch channel info, total watch time, and revenue data in parallel
     const [channelData, watchData, revenueData] = await Promise.all([
       AuthController.fetchYouTubeChannel(accessToken).catch(() => null),
       AuthController.fetchYouTubeAnalytics(accessToken, channelId, daysAgo(365), today(), "estimatedMinutesWatched").catch(() => null),
@@ -446,8 +470,53 @@ router.get("/analytics/monetization", async (req, res): Promise<void> => {
     ]);
 
     const subscribers = channelData?.subscriberCount ?? 0;
-    const watchMinutes365 = watchData?.rows?.[0]?.[0] ?? 0;
-    const watchHours365 = Math.round(watchMinutes365 / 60);
+    const totalWatchMinutes365 = watchData?.rows?.[0]?.[0] ?? 0;
+
+    // Compute long-form only watch hours (exclude Shorts ≤ 60s) for YPP eligibility
+    let watchHours365 = Math.round(totalWatchMinutes365 / 60);
+    let watchHoursNote = "Includes all content";
+    try {
+      const uploadsPlaylistId = channelData?.uploadsPlaylistId;
+      if (uploadsPlaylistId) {
+        const playlistData = await AuthController.fetchYouTubeVideos(accessToken, uploadsPlaylistId, 50);
+        const allIds = (playlistData?.items ?? []).map((i: any) => i.contentDetails?.videoId).filter(Boolean);
+        if (allIds.length > 0) {
+          const statsData = await AuthController.fetchVideoStats(accessToken, allIds);
+          const longFormIds: string[] = (statsData?.items ?? [])
+            .filter((item: any) => {
+              const dur: string = item.contentDetails?.duration ?? "";
+              const m = dur.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+              if (!m) return true;
+              const totalSecs = parseInt(m[1] || "0") * 3600 + parseInt(m[2] || "0") * 60 + parseInt(m[3] || "0");
+              return totalSecs > 60;
+            })
+            .map((item: any) => item.id);
+          if (longFormIds.length > 0 && longFormIds.length < allIds.length) {
+            const params = new URLSearchParams({
+              ids: `channel==${channelId}`,
+              startDate: daysAgo(365),
+              endDate: today(),
+              metrics: "estimatedMinutesWatched",
+              filters: `video==${longFormIds.slice(0, 200).join(",")}`,
+            });
+            const r = await fetch(`https://youtubeanalytics.googleapis.com/v2/reports?${params}`, {
+              headers: { Authorization: `Bearer ${accessToken}` },
+            });
+            if (r.ok) {
+              const d = await r.json();
+              const longFormMins = d?.rows?.[0]?.[0] ?? 0;
+              watchHours365 = Math.round(longFormMins / 60);
+              watchHoursNote = "Long-form only (Shorts excluded)";
+            }
+          } else if (longFormIds.length === allIds.length) {
+            watchHoursNote = "All videos are long-form";
+          } else if (longFormIds.length === 0) {
+            watchHours365 = 0;
+            watchHoursNote = "No long-form videos found";
+          }
+        }
+      }
+    } catch { /* fall back to total watch hours */ }
 
     const revenueRow = revenueData?.rows?.[0];
     const estimatedRevenue = revenueRow?.[0] ?? 0;
@@ -467,6 +536,7 @@ router.get("/analytics/monetization", async (req, res): Promise<void> => {
       subscriberProgress: subProgress,
       subThreshold: SUB_THRESHOLD,
       watchHours365,
+      watchHoursNote,
       watchHoursNeeded: watchHoursRemaining,
       watchHoursProgress: watchProgress,
       watchHoursThreshold: WATCH_HOURS_THRESHOLD,

@@ -210,32 +210,6 @@ export default function AnalyticsPerformance() {
         </CardContent>
       </Card>
 
-      {/* Top Videos Bar Chart */}
-      {topViewsData.length > 0 && (
-        <Card className="bg-[#141414] border-[#2a2a2a]">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-semibold">Top Videos by Views</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={180}>
-              <BarChart data={topViewsData} layout="vertical" margin={{ left: 0, right: 20, top: 0, bottom: 0 }}>
-                <XAxis type="number" tick={{ fill: "#6b7280", fontSize: 10 }} tickLine={false} axisLine={false}
-                  tickFormatter={(v: number) => fmt(v)} />
-                <YAxis type="category" dataKey="name" tick={{ fill: "#9ca3af", fontSize: 10 }} width={120} tickLine={false} axisLine={false} />
-                <Tooltip
-                  contentStyle={{ backgroundColor: "#1e1e1e", border: "1px solid #2a2a2a", borderRadius: "6px", fontSize: 11 }}
-                  formatter={(v: any) => [fmt(v), "Views"]}
-                />
-                <Bar dataKey="views" radius={[0, 4, 4, 0]}>
-                  {topViewsData.map((_: any, i: number) => (
-                    <Cell key={i} fill={COLORS[i % COLORS.length]} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-      )}
 
       {/* Per-Video Analytics Notice */}
       {!hasAnalyticsData && (rawVideos ?? []).length > 0 && (

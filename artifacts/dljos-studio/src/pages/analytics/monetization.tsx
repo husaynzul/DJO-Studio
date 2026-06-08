@@ -181,6 +181,9 @@ export default function AnalyticsMonetization() {
                       {fmt(mon?.watchHoursNeeded)} more watch hours needed
                     </p>
                   )}
+                  {mon?.watchHoursNote && (
+                    <p className="text-[10px] text-purple-400/70">{mon.watchHoursNote}</p>
+                  )}
                 </>
               )}
             </div>
