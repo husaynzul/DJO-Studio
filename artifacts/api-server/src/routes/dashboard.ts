@@ -17,22 +17,26 @@ function today(): string {
 }
 
 async function getAccessToken(user: typeof usersTable.$inferSelect): Promise<string | null> {
+  // Refresh if token is expired or will expire within 5 minutes
+  const FIVE_MIN = 5 * 60 * 1000;
+  const tokenExpired = !user.youtubeTokenExpiresAt || user.youtubeTokenExpiresAt.getTime() < Date.now() + FIVE_MIN;
+
+  if (tokenExpired && user.youtubeRefreshToken) {
+    try {
+      const refreshed = await AuthController.refreshAccessToken(user.youtubeRefreshToken);
+      if (refreshed) {
+        await db.update(usersTable)
+          .set({ youtubeAccessToken: refreshed.encryptedAccessToken, youtubeTokenExpiresAt: refreshed.expiresAt })
+          .where(eq(usersTable.id, user.id));
+        return refreshed.accessToken;
+      }
+    } catch { /* fall through */ }
+  }
+
   if (!user.youtubeAccessToken) return null;
   try {
     return decryptToken(user.youtubeAccessToken);
   } catch {
-    // Decrypt failed (key changed?) — try refresh token
-    if (user.youtubeRefreshToken) {
-      try {
-        const refreshed = await AuthController.refreshAccessToken(user.youtubeRefreshToken);
-        if (refreshed) {
-          await db.update(usersTable)
-            .set({ youtubeAccessToken: refreshed.encryptedAccessToken })
-            .where(eq(usersTable.id, user.id));
-          return refreshed.accessToken;
-        }
-      } catch { /* ignore */ }
-    }
     return null;
   }
 }

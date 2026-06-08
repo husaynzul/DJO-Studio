@@ -22,7 +22,7 @@ function fmt(n: number | null | undefined, decimals = 0): string {
 }
 
 function fmtVal(val: number | null | undefined, prefix = "", suffix = ""): string {
-  if (val === null || val === undefined) return "N/A";
+  if (val === null || val === undefined) return "—";
   return `${prefix}${val}${suffix}`;
 }
 
@@ -80,35 +80,36 @@ export default function AnalyticsPerformance() {
     </th>
   );
 
+  const connected = perf?.dataSource === "youtube";
   const statCards = [
     {
       label: "Click-Through Rate", icon: MousePointerClick,
-      value: perf?.ctr != null ? `${perf.ctr}%` : "N/A",
+      value: connected ? `${perf?.ctr ?? 0}%` : "—",
       note: "Impressions → Clicks", color: "text-purple-400",
     },
     {
       label: "Avg View Duration", icon: Activity,
-      value: perf?.avgViewDuration != null ? `${perf.avgViewDuration} min` : "N/A",
+      value: connected ? `${perf?.avgViewDuration ?? 0} min` : "—",
       note: "Per video view", color: "text-orange-400",
     },
     {
       label: "Total Views", icon: Eye,
-      value: fmt(perf?.views),
+      value: connected ? fmt(perf?.views ?? 0) : "—",
       note: `Last ${period}`, color: "text-red-400",
     },
     {
       label: "Watch Time", icon: Clock,
-      value: perf?.watchTimeHours != null ? `${fmt(perf.watchTimeHours)} hrs` : "N/A",
+      value: connected ? `${fmt(perf?.watchTimeHours ?? 0)} hrs` : "—",
       note: `Last ${period}`, color: "text-blue-400",
     },
     {
       label: "Impressions", icon: BarChart3,
-      value: fmt(perf?.impressions),
+      value: connected ? fmt(perf?.impressions ?? 0) : "—",
       note: `Last ${period}`, color: "text-cyan-400",
     },
     {
       label: "RPM", icon: DollarSign,
-      value: perf?.rpm != null ? `$${perf.rpm}` : "N/A",
+      value: perf?.rpm != null ? `$${perf.rpm}` : "—",
       note: "Requires monetization", color: "text-amber-400",
     },
   ];
@@ -159,7 +160,7 @@ export default function AnalyticsPerformance() {
               {perfLoading ? (
                 <Skeleton className="h-7 w-24" />
               ) : (
-                <p className={cn("text-xl font-bold", card.value === "N/A" ? "text-muted-foreground" : "text-white")}>
+                <p className={cn("text-xl font-bold", card.value === "—" ? "text-muted-foreground" : "text-white")}>
                   {card.value}
                 </p>
               )}
@@ -345,10 +346,10 @@ export default function AnalyticsPerformance() {
                         </td>
                         <td className="text-right py-2.5 text-white font-medium">{fmt(video.views)}</td>
                         <td className={cn("text-right py-2.5 font-medium", ctrColor)}>
-                          {ctr !== null && ctr !== undefined ? `${ctr}%` : "N/A"}
+                          {ctr !== null && ctr !== undefined ? `${ctr}%` : "—"}
                         </td>
                         <td className={cn("text-right py-2.5 font-medium", avdColor)}>
-                          {avd !== null && avd !== undefined ? `${avd}` : "N/A"}
+                          {avd !== null && avd !== undefined ? `${avd}` : "—"}
                         </td>
                         <td className="text-right py-2.5 text-muted-foreground">{fmt(video.impressions)}</td>
                         <td className="text-right py-2.5 text-green-400 font-medium">{fmt(video.likes)}</td>

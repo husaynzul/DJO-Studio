@@ -14,6 +14,7 @@ export const usersTable = pgTable("users", {
   youtubeChannelThumbnail: text("youtube_channel_thumbnail"),
   youtubeAccessToken: text("youtube_access_token"),
   youtubeRefreshToken: text("youtube_refresh_token"),
+  youtubeTokenExpiresAt: timestamp("youtube_token_expires_at", { withTimezone: true }),
   subscriptionPlan: text("subscription_plan").notNull().default("free"),
   lastLogin: timestamp("last_login", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

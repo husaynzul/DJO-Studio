@@ -210,6 +210,9 @@ export const AuthController = {
 
     let userId: number;
 
+    const tokenExpiresIn = (tokens as any).expires_in ?? 3600;
+    const tokenExpiresAt = new Date(Date.now() + tokenExpiresIn * 1000);
+
     if (existingUser) {
       await db
         .update(usersTable)
@@ -219,6 +222,7 @@ export const AuthController = {
           avatarUrl: picture,
           youtubeAccessToken: encryptedAccess,
           youtubeRefreshToken: encryptedRefresh ?? existingUser.youtubeRefreshToken,
+          youtubeTokenExpiresAt: tokenExpiresAt,
           youtubeChannelId: channelData?.channelId ?? existingUser.youtubeChannelId,
           youtubeChannelName: channelData?.channelName ?? existingUser.youtubeChannelName,
           youtubeChannelThumbnail: channelData?.thumbnail ?? existingUser.youtubeChannelThumbnail,
@@ -237,6 +241,7 @@ export const AuthController = {
           googleId,
           youtubeAccessToken: encryptedAccess,
           youtubeRefreshToken: encryptedRefresh,
+          youtubeTokenExpiresAt: tokenExpiresAt,
           youtubeChannelId: channelData?.channelId ?? null,
           youtubeChannelName: channelData?.channelName ?? null,
           youtubeChannelThumbnail: channelData?.thumbnail ?? null,
@@ -381,8 +386,8 @@ export const AuthController = {
     }
   },
 
-  // Refresh an expired access token
-  async refreshAccessToken(encryptedRefreshToken: string): Promise<{ encryptedAccessToken: string; accessToken: string } | null> {
+  // Refresh an expired access token using stored encrypted refresh token
+  async refreshAccessToken(encryptedRefreshToken: string): Promise<{ encryptedAccessToken: string; accessToken: string; expiresAt: Date } | null> {
     try {
       const refreshToken = decryptToken(encryptedRefreshToken);
       const response = await fetch(GOOGLE_TOKEN_URL, {
@@ -395,13 +400,20 @@ export const AuthController = {
           grant_type: "refresh_token",
         }),
       });
-      if (!response.ok) return null;
-      const data = await response.json() as { access_token: string };
+      if (!response.ok) {
+        const errText = await response.text().catch(() => "");
+        console.error(`[Token Refresh] failed ${response.status}: ${errText.slice(0, 200)}`);
+        return null;
+      }
+      const data = await response.json() as { access_token: string; expires_in?: number };
+      const expiresIn = data.expires_in ?? 3600;
       return {
         accessToken: data.access_token,
         encryptedAccessToken: encryptToken(data.access_token),
+        expiresAt: new Date(Date.now() + expiresIn * 1000),
       };
-    } catch {
+    } catch (err) {
+      console.error("[Token Refresh] error:", err);
       return null;
     }
   },
