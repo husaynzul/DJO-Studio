@@ -16,8 +16,20 @@ function today(): string {
   return new Date().toISOString().split("T")[0];
 }
 
+function periodToDays(period: string): number {
+  switch (period) {
+    case "7d": return 7;
+    case "28d": return 28;
+    case "30d": return 30;
+    case "60d": return 60;
+    case "90d": return 90;
+    case "365d": return 365;
+    case "lifetime": return 3650;
+    default: return 28;
+  }
+}
+
 async function getAccessToken(user: typeof usersTable.$inferSelect): Promise<string | null> {
-  // Refresh if token is expired or will expire within 5 minutes
   const FIVE_MIN = 5 * 60 * 1000;
   const tokenExpired = !user.youtubeTokenExpiresAt || user.youtubeTokenExpiresAt.getTime() < Date.now() + FIVE_MIN;
 
@@ -30,7 +42,7 @@ async function getAccessToken(user: typeof usersTable.$inferSelect): Promise<str
           .where(eq(usersTable.id, user.id));
         return refreshed.accessToken;
       }
-    } catch { /* fall through */ }
+    } catch { }
   }
 
   if (!user.youtubeAccessToken) return null;
@@ -41,39 +53,62 @@ async function getAccessToken(user: typeof usersTable.$inferSelect): Promise<str
   }
 }
 
+const COUNTRY_NAMES: Record<string, string> = {
+  AF: "Afghanistan", AL: "Albania", DZ: "Algeria", AR: "Argentina", AU: "Australia",
+  AT: "Austria", AZ: "Azerbaijan", BD: "Bangladesh", BE: "Belgium", BR: "Brazil",
+  BG: "Bulgaria", CA: "Canada", CL: "Chile", CN: "China", CO: "Colombia",
+  HR: "Croatia", CZ: "Czech Republic", DK: "Denmark", EG: "Egypt", EE: "Estonia",
+  FI: "Finland", FR: "France", GE: "Georgia", DE: "Germany", GH: "Ghana",
+  GR: "Greece", HU: "Hungary", IN: "India", ID: "Indonesia", IQ: "Iraq",
+  IE: "Ireland", IL: "Israel", IT: "Italy", JP: "Japan", JO: "Jordan",
+  KZ: "Kazakhstan", KE: "Kenya", KR: "South Korea", KW: "Kuwait", LB: "Lebanon",
+  MY: "Malaysia", MX: "Mexico", MA: "Morocco", NL: "Netherlands", NZ: "New Zealand",
+  NG: "Nigeria", NO: "Norway", PK: "Pakistan", PE: "Peru", PH: "Philippines",
+  PL: "Poland", PT: "Portugal", QA: "Qatar", RO: "Romania", RU: "Russia",
+  SA: "Saudi Arabia", RS: "Serbia", SG: "Singapore", ZA: "South Africa", ES: "Spain",
+  SE: "Sweden", CH: "Switzerland", TW: "Taiwan", TH: "Thailand", TR: "Turkey",
+  UA: "Ukraine", AE: "United Arab Emirates", GB: "United Kingdom", US: "United States",
+  UZ: "Uzbekistan", VN: "Vietnam", YE: "Yemen", NP: "Nepal",
+};
+
 router.get("/dashboard/stats", async (req, res): Promise<void> => {
   try {
     const user = await getUserFromRequest(req);
     if (!user) { res.status(401).json({ error: "Not authenticated" }); return; }
 
+    const period = (req.query.period as string) || "28d";
+    const days = periodToDays(period);
+    const startDate = period === "lifetime" ? "2010-01-01" : daysAgo(days);
+    const prevStartDate = daysAgo(days * 2);
+    const prevEndDate = daysAgo(days + 1);
+
     const accessToken = await getAccessToken(user);
     const channelId = user.youtubeChannelId;
 
     if (accessToken && channelId) {
-      // impressions/CTR must be a separate query — combining with other metrics causes 400 on some channels
       const [channelData, analyticsData, impressionsData, prevAnalyticsData, revenueData, seriesData, subSeriesData] = await Promise.all([
         AuthController.fetchYouTubeChannel(accessToken),
         AuthController.fetchYouTubeAnalytics(
-          accessToken, channelId, daysAgo(28), today(),
+          accessToken, channelId, startDate, today(),
           "views,estimatedMinutesWatched,averageViewDuration,subscribersGained,subscribersLost,likes,comments,shares"
         ),
         AuthController.fetchYouTubeAnalytics(
-          accessToken, channelId, daysAgo(28), today(),
+          accessToken, channelId, startDate, today(),
           "impressions,impressionsClickThroughRate"
         ).catch(() => null),
-        AuthController.fetchYouTubeAnalytics(
-          accessToken, channelId, daysAgo(56), daysAgo(29),
+        period !== "lifetime" ? AuthController.fetchYouTubeAnalytics(
+          accessToken, channelId, prevStartDate, prevEndDate,
           "views,estimatedMinutesWatched"
-        ),
+        ).catch(() => null) : Promise.resolve(null),
         AuthController.fetchYouTubeAnalytics(
-          accessToken, channelId, daysAgo(28), today(),
+          accessToken, channelId, startDate, today(),
           "estimatedRevenue,estimatedAdRevenue,cpm"
         ).catch(() => null),
         AuthController.fetchYouTubeAnalytics(
-          accessToken, channelId, daysAgo(60), today(), "views", "day"
+          accessToken, channelId, startDate, today(), "views", "day"
         ),
         AuthController.fetchYouTubeAnalytics(
-          accessToken, channelId, daysAgo(60), today(), "subscribersGained", "day"
+          accessToken, channelId, startDate, today(), "subscribersGained", "day"
         ),
       ]);
 
@@ -114,9 +149,9 @@ router.get("/dashboard/stats", async (req, res): Promise<void> => {
         subscribers: channelData?.subscriberCount ?? null,
         subscribersDelta: null,
         views: Math.round(views),
-        viewsDelta: delta(views, prevViews),
+        viewsDelta: period !== "lifetime" ? delta(views, prevViews) : null,
         watchTimeHours: Math.round(watchMinutes / 60),
-        watchTimeDelta: delta(watchMinutes, prevWatchMinutes),
+        watchTimeDelta: period !== "lifetime" ? delta(watchMinutes, prevWatchMinutes) : null,
         estimatedRevenue: estimatedRevenue !== null ? parseFloat(estimatedRevenue.toFixed(2)) : null,
         revenueDelta: null,
         ctr: parseFloat((ctr * 100).toFixed(2)),
@@ -137,6 +172,7 @@ router.get("/dashboard/stats", async (req, res): Promise<void> => {
         channelThumbnail: channelData?.thumbnail ?? user.youtubeChannelThumbnail,
         videoCount: channelData?.videoCount ?? null,
         totalViews: channelData?.viewCount ?? null,
+        period,
         dataSource: "youtube",
         apiErrors: null,
       });
@@ -144,17 +180,10 @@ router.get("/dashboard/stats", async (req, res): Promise<void> => {
     }
 
     res.json({
-      subscribers: null,
-      views: null,
-      watchTimeHours: null,
-      estimatedRevenue: null,
-      ctr: null,
-      avgViewDuration: null,
-      impressions: null,
-      channelPerformanceSeries: [],
-      subscriberSeries: [],
-      dataSource: "none",
-      message: "Connect your YouTube channel to see real analytics",
+      subscribers: null, views: null, watchTimeHours: null,
+      estimatedRevenue: null, ctr: null, avgViewDuration: null,
+      impressions: null, channelPerformanceSeries: [], subscriberSeries: [],
+      dataSource: "none", message: "Connect your YouTube channel to see real analytics",
     });
   } catch (err: any) {
     req.log.error({ err }, "Error in getDashboardStats");
@@ -213,80 +242,79 @@ router.get("/dashboard/top-videos", async (req, res): Promise<void> => {
     const user = await getUserFromRequest(req);
     if (!user) { res.status(401).json({ error: "Not authenticated" }); return; }
 
+    const period = (req.query.period as string) || "28d";
+    const days = periodToDays(period);
+    const startDate = period === "lifetime" ? "2010-01-01" : daysAgo(days);
+
     const accessToken = await getAccessToken(user);
 
     if (accessToken && user.youtubeChannelId) {
-      const channelData = await AuthController.fetchYouTubeChannel(accessToken);
-      const uploadsPlaylistId = channelData?.uploadsPlaylistId;
+      const params = new URLSearchParams({
+        ids: `channel==${user.youtubeChannelId}`,
+        startDate,
+        endDate: today(),
+        metrics: "views,estimatedMinutesWatched,averageViewDuration,impressions,impressionsClickThroughRate",
+        dimensions: "video",
+        sort: "-views",
+        maxResults: "10",
+      });
+      const analyticsRes = await fetch(
+        `https://youtubeanalytics.googleapis.com/v2/reports?${params.toString()}`,
+        { headers: { Authorization: `Bearer ${accessToken}` } }
+      );
+      const analyticsData = analyticsRes.ok ? await analyticsRes.json() : null;
 
-      if (uploadsPlaylistId) {
-        const playlistData = await AuthController.fetchYouTubeVideos(accessToken, uploadsPlaylistId, 10);
-        if (playlistData?.items?.length) {
-          const videoIds: string[] = playlistData.items
-            .map((item: any) => item.contentDetails?.videoId)
-            .filter(Boolean);
-
-          // Fetch Data API stats AND per-video Analytics (with video dimension for real CTR/AVD)
-          const [statsData, analyticsData] = await Promise.all([
-            AuthController.fetchVideoStats(accessToken, videoIds),
-            (async () => {
-              try {
-                const params = new URLSearchParams({
-                  ids: `channel==${user.youtubeChannelId}`,
-                  startDate: daysAgo(365),
-                  endDate: today(),
-                  metrics: "views,estimatedMinutesWatched,averageViewDuration,impressions,impressionsClickThroughRate",
-                  dimensions: "video",
-                  sort: "-views",
-                  maxResults: "10",
-                });
-                const r = await fetch(
-                  `https://youtubeanalytics.googleapis.com/v2/reports?${params.toString()}`,
-                  { headers: { Authorization: `Bearer ${accessToken}` } }
-                );
-                return r.ok ? r.json() : null;
-              } catch { return null; }
-            })(),
-          ]);
-
-          // Build per-video analytics map: videoId → { ctr, avgViewDuration, impressions, watchMinutes }
-          const analyticsMap: Record<string, any> = {};
-          if (analyticsData?.rows) {
-            for (const row of analyticsData.rows) {
-              const vid = row[0];
-              if (vid) analyticsMap[vid] = {
-                analyticsViews: Math.round(row[1] ?? 0),
-                watchMinutes: Math.round(row[2] ?? 0),
-                avgViewDuration: parseFloat(((row[3] ?? 0) / 60).toFixed(2)),
-                impressions: Math.round(row[4] ?? 0),
-                ctr: parseFloat(((row[5] ?? 0) * 100).toFixed(2)),
-              };
-            }
+      const analyticsMap: Record<string, any> = {};
+      const analyticsVideoIds: string[] = [];
+      if (analyticsData?.rows) {
+        for (const row of analyticsData.rows) {
+          const vid = row[0];
+          if (vid) {
+            analyticsVideoIds.push(vid);
+            analyticsMap[vid] = {
+              analyticsViews: Math.round(row[1] ?? 0),
+              watchMinutes: Math.round(row[2] ?? 0),
+              avgViewDuration: parseFloat(((row[3] ?? 0) / 60).toFixed(2)),
+              impressions: Math.round(row[4] ?? 0),
+              ctr: parseFloat(((row[5] ?? 0) * 100).toFixed(2)),
+            };
           }
+        }
+      }
 
-          if (statsData?.items) {
-            const videos = statsData.items.map((item: any) => {
-              const an = analyticsMap[item.id] ?? null;
-              return {
-                id: item.id,
-                title: item.snippet?.title ?? "Unknown",
-                publishedAt: item.snippet?.publishedAt?.split("T")[0] ?? "",
-                views: parseInt(item.statistics?.viewCount ?? "0"),
-                likes: parseInt(item.statistics?.likeCount ?? "0"),
-                comments: parseInt(item.statistics?.commentCount ?? "0"),
-                thumbnail: item.snippet?.thumbnails?.medium?.url ?? item.snippet?.thumbnails?.default?.url,
-                duration: item.contentDetails?.duration ?? null,
-                viewsDelta: null,
-                ctr: an?.ctr ?? null,
-                avgViewDuration: an?.avgViewDuration ?? null,
-                impressions: an?.impressions ?? null,
-                watchMinutes: an?.watchMinutes ?? null,
-                url: `https://youtube.com/watch?v=${item.id}`,
-              };
-            });
-            res.json(videos);
-            return;
-          }
+      let videoIds = analyticsVideoIds;
+      if (!videoIds.length) {
+        const channelData = await AuthController.fetchYouTubeChannel(accessToken);
+        const uploadsPlaylistId = channelData?.uploadsPlaylistId;
+        if (uploadsPlaylistId) {
+          const playlistData = await AuthController.fetchYouTubeVideos(accessToken, uploadsPlaylistId, 10);
+          videoIds = (playlistData?.items ?? []).map((i: any) => i.contentDetails?.videoId).filter(Boolean);
+        }
+      }
+
+      if (videoIds.length) {
+        const statsData = await AuthController.fetchVideoStats(accessToken, videoIds);
+        if (statsData?.items) {
+          const videos = statsData.items.map((item: any) => {
+            const an = analyticsMap[item.id] ?? null;
+            return {
+              id: item.id,
+              title: item.snippet?.title ?? "Unknown",
+              publishedAt: item.snippet?.publishedAt?.split("T")[0] ?? "",
+              views: parseInt(item.statistics?.viewCount ?? "0"),
+              likes: parseInt(item.statistics?.likeCount ?? "0"),
+              comments: parseInt(item.statistics?.commentCount ?? "0"),
+              thumbnail: item.snippet?.thumbnails?.medium?.url ?? item.snippet?.thumbnails?.default?.url,
+              duration: item.contentDetails?.duration ?? null,
+              ctr: an?.ctr ?? null,
+              avgViewDuration: an?.avgViewDuration ?? null,
+              impressions: an?.impressions ?? null,
+              watchMinutes: an?.watchMinutes ?? null,
+              url: `https://youtube.com/watch?v=${item.id}`,
+            };
+          });
+          res.json(videos);
+          return;
         }
       }
     }
@@ -352,31 +380,85 @@ router.get("/dashboard/traffic-sources", async (req, res): Promise<void> => {
     const user = await getUserFromRequest(req);
     if (!user) { res.status(401).json({ error: "Not authenticated" }); return; }
 
+    const period = (req.query.period as string) || "28d";
+    const days = periodToDays(period);
+    const startDate = period === "lifetime" ? "2010-01-01" : daysAgo(days);
+
     const accessToken = await getAccessToken(user);
     const channelId = user.youtubeChannelId;
 
     if (accessToken && channelId) {
-      const trafficData = await AuthController.fetchYouTubeAnalyticsDimension(
-        accessToken, channelId, daysAgo(28), today(),
-        "views,estimatedMinutesWatched", "insightTrafficSourceType"
-      );
+      const [trafficData, searchTermsData] = await Promise.all([
+        AuthController.fetchYouTubeAnalyticsDimension(
+          accessToken, channelId, startDate, today(),
+          "views,estimatedMinutesWatched", "insightTrafficSourceType"
+        ).catch(() => null),
+        // Search terms from YouTube Search traffic
+        (async () => {
+          try {
+            const params = new URLSearchParams({
+              ids: `channel==${channelId}`,
+              startDate,
+              endDate: today(),
+              metrics: "views",
+              dimensions: "insightTrafficSourceDetail",
+              filters: "insightTrafficSourceType==YT_SEARCH",
+              sort: "-views",
+              maxResults: "25",
+            });
+            const r = await fetch(`https://youtubeanalytics.googleapis.com/v2/reports?${params}`, {
+              headers: { Authorization: `Bearer ${accessToken}` }
+            });
+            return r.ok ? r.json() : null;
+          } catch { return null; }
+        })(),
+      ]);
 
-      if (trafficData?.rows) {
-        const total = trafficData.rows.reduce((sum: number, r: any[]) => sum + (r[1] ?? 0), 0);
-        res.json({
-          sources: trafficData.rows.map((r: any[]) => ({
-            source: r[0],
+      const TRAFFIC_LABELS: Record<string, string> = {
+        YT_SEARCH: "YouTube Search",
+        BROWSE_FEATURES: "Browse / Shorts Feed",
+        RELATED_VIDEO: "Suggested Videos",
+        EXT_URL: "External Sites & Apps",
+        NO_LINK_OTHER: "Direct / Unknown",
+        SUBSCRIBER: "Subscriptions",
+        CHANNEL_PAGE: "Channel Pages",
+        END_SCREEN: "End Screens",
+        NOTIFICATION: "Notifications",
+        PLAYLIST: "Playlists",
+        SHORTS: "Shorts Feed",
+        ADVERTISING: "Advertising",
+        HASHTAG_PAGES: "Hashtag Pages",
+        NO_LINK_EMBEDDED: "Embedded Player",
+        YT_OTHER_PAGE: "Other YouTube Features",
+      };
+
+      const rows = trafficData?.rows ?? [];
+      const total = rows.reduce((sum: number, r: any[]) => sum + (r[1] ?? 0), 0);
+
+      const searchTerms = (searchTermsData?.rows ?? []).map((r: any[]) => ({
+        term: r[0],
+        views: Math.round(r[1] ?? 0),
+      }));
+
+      res.json({
+        sources: rows
+          .map((r: any[]) => ({
+            source: TRAFFIC_LABELS[r[0]] ?? r[0],
+            rawSource: r[0],
             views: Math.round(r[1] ?? 0),
             watchMinutes: Math.round(r[2] ?? 0),
             percentage: total > 0 ? parseFloat(((r[1] / total) * 100).toFixed(1)) : 0,
-          })),
-          dataSource: "youtube",
-        });
-        return;
-      }
+          }))
+          .filter((s: any) => s.views > 0)
+          .sort((a: any, b: any) => b.views - a.views),
+        searchTerms,
+        total: Math.round(total),
+        dataSource: "youtube",
+      });
+      return;
     }
 
-    res.json({ sources: [], dataSource: "none", message: "Connect YouTube to see traffic sources" });
+    res.json({ sources: [], searchTerms: [], total: 0, dataSource: "none", message: "Connect YouTube to see traffic sources" });
   } catch (err: any) {
     req.log.error({ err }, "Error in getDashboardTrafficSources");
     res.status(500).json({ error: "Internal server error" });
@@ -388,41 +470,104 @@ router.get("/dashboard/audience", async (req, res): Promise<void> => {
     const user = await getUserFromRequest(req);
     if (!user) { res.status(401).json({ error: "Not authenticated" }); return; }
 
+    const period = (req.query.period as string) || "28d";
+    const days = periodToDays(period);
+    const startDate = period === "lifetime" ? "2010-01-01" : daysAgo(days);
+
     const accessToken = await getAccessToken(user);
     const channelId = user.youtubeChannelId;
 
     if (accessToken && channelId) {
       const [ageGenderData, countryData, deviceData] = await Promise.all([
         AuthController.fetchYouTubeAnalyticsDimension(
-          accessToken, channelId, daysAgo(28), today(),
+          accessToken, channelId, "2010-01-01", today(),
           "viewerPercentage", "ageGroup,gender"
         ).catch(() => null),
         AuthController.fetchYouTubeAnalyticsDimension(
-          accessToken, channelId, daysAgo(28), today(),
+          accessToken, channelId, startDate, today(),
           "views,estimatedMinutesWatched", "country"
         ).catch(() => null),
         AuthController.fetchYouTubeAnalyticsDimension(
-          accessToken, channelId, daysAgo(28), today(),
+          accessToken, channelId, startDate, today(),
           "views,estimatedMinutesWatched", "deviceType"
         ).catch(() => null),
       ]);
 
+      // Gender split
+      let malePct = 0, femalePct = 0, otherPct = 0;
+      for (const r of (ageGenderData?.rows ?? [])) {
+        const gender = r[1] as string;
+        const pct = parseFloat(r[2] ?? 0);
+        if (gender === "MALE") malePct += pct;
+        else if (gender === "FEMALE") femalePct += pct;
+        else otherPct += pct;
+      }
+      const totalGender = malePct + femalePct + otherPct || 1;
+
+      // Age groups per gender (for grouped bar chart)
+      const ageGenderMap: Record<string, { male: number; female: number; other: number }> = {};
+      const AGE_LABELS: Record<string, string> = {
+        "age13-17": "13–17", "age18-24": "18–24", "age25-34": "25–34",
+        "age35-44": "35–44", "age45-54": "45–54", "age55-64": "55–64", "age65-": "65+",
+      };
+      for (const r of (ageGenderData?.rows ?? [])) {
+        const age = AGE_LABELS[r[0] as string] ?? r[0];
+        const gender = r[1] as string;
+        const pct = parseFloat(r[2] ?? 0);
+        if (!ageGenderMap[age]) ageGenderMap[age] = { male: 0, female: 0, other: 0 };
+        if (gender === "MALE") ageGenderMap[age].male += pct;
+        else if (gender === "FEMALE") ageGenderMap[age].female += pct;
+        else ageGenderMap[age].other += pct;
+      }
+      const AGE_ORDER = ["13–17", "18–24", "25–34", "35–44", "45–54", "55–64", "65+"];
+      const ageGroups = Object.entries(ageGenderMap).map(([range, g]) => ({
+        range,
+        male: parseFloat(g.male.toFixed(1)),
+        female: parseFloat(g.female.toFixed(1)),
+        other: parseFloat(g.other.toFixed(1)),
+        total: parseFloat((g.male + g.female + g.other).toFixed(1)),
+      })).sort((a, b) => AGE_ORDER.indexOf(a.range) - AGE_ORDER.indexOf(b.range));
+
+      // Countries with names
+      const countryRows = countryData?.rows ?? [];
+      const totalCountryViews = countryRows.reduce((s: number, r: any[]) => s + (r[1] ?? 0), 0);
+      const topCountries = countryRows.slice(0, 50).map((r: any[]) => ({
+        countryCode: r[0],
+        countryName: COUNTRY_NAMES[r[0]] ?? r[0],
+        views: Math.round(r[1] ?? 0),
+        watchMinutes: Math.round(r[2] ?? 0),
+        percentage: totalCountryViews > 0 ? parseFloat(((r[1] / totalCountryViews) * 100).toFixed(1)) : 0,
+      }));
+
+      // Device types
+      const deviceRows = deviceData?.rows ?? [];
+      const deviceTotal = deviceRows.reduce((s: number, r: any[]) => s + (r[1] ?? 0), 0);
+      const DEVICE_LABELS: Record<string, string> = {
+        MOBILE: "Mobile", DESKTOP: "Computer", TABLET: "Tablet", TV: "TV",
+        GAME_CONSOLE: "Game Console", UNKNOWN_PLATFORM: "Other",
+      };
+      const deviceTypes = deviceRows.map((r: any[]) => ({
+        device: DEVICE_LABELS[r[0]] ?? r[0],
+        views: Math.round(r[1] ?? 0),
+        watchMinutes: Math.round(r[2] ?? 0),
+        percentage: deviceTotal > 0 ? parseFloat(((r[1] / deviceTotal) * 100).toFixed(1)) : 0,
+      })).sort((a: any, b: any) => b.views - a.views);
+
       res.json({
-        ageGroups: ageGenderData?.rows
-          ? ageGenderData.rows.map((r: any[]) => ({ ageGroup: r[0], gender: r[1], viewerPercentage: parseFloat((r[2] ?? 0).toFixed(1)) }))
-          : [],
-        topCountries: countryData?.rows
-          ? countryData.rows.slice(0, 15).map((r: any[]) => ({ country: r[0], views: Math.round(r[1] ?? 0), watchMinutes: Math.round(r[2] ?? 0) }))
-          : [],
-        deviceTypes: deviceData?.rows
-          ? deviceData.rows.map((r: any[]) => ({ device: r[0], views: Math.round(r[1] ?? 0), watchMinutes: Math.round(r[2] ?? 0) }))
-          : [],
+        ageGroups,
+        genderSplit: {
+          male: parseFloat(((malePct / totalGender) * 100).toFixed(1)),
+          female: parseFloat(((femalePct / totalGender) * 100).toFixed(1)),
+          other: parseFloat(((otherPct / totalGender) * 100).toFixed(1)),
+        },
+        topCountries,
+        deviceTypes,
         dataSource: "youtube",
       });
       return;
     }
 
-    res.json({ ageGroups: [], topCountries: [], deviceTypes: [], dataSource: "none" });
+    res.json({ ageGroups: [], genderSplit: { male: null, female: null, other: null }, topCountries: [], deviceTypes: [], dataSource: "none" });
   } catch (err: any) {
     req.log.error({ err }, "Error in getDashboardAudience");
     res.status(500).json({ error: "Internal server error" });
@@ -495,20 +640,14 @@ router.get("/dashboard/diagnostics", async (req, res): Promise<void> => {
 
     res.json({
       oauthStatus: hasAccessToken ? (tokenValid ? "valid" : "invalid") : "not_connected",
-      hasAccessToken,
-      hasRefreshToken,
-      tokenValid,
+      hasAccessToken, hasRefreshToken, tokenValid,
       channelId: user.youtubeChannelId ?? null,
       channelName: user.youtubeChannelName ?? null,
       hasChannelLinked: hasChannelId,
-      grantedScopes,
-      requiredScopes,
+      grantedScopes, requiredScopes,
       missingScopes: requiredScopes.filter(s => !grantedScopes.includes(s)),
-      youtubeDataApiStatus,
-      youtubeAnalyticsApiStatus,
-      lastApiError,
-      userId: user.id,
-      userEmail: user.email,
+      youtubeDataApiStatus, youtubeAnalyticsApiStatus, lastApiError,
+      userId: user.id, userEmail: user.email,
       lastLogin: user.lastLogin,
       checkedAt: new Date().toISOString(),
     });
@@ -524,10 +663,7 @@ router.get("/dashboard/ai-insights", async (req, res): Promise<void> => {
     if (!user) { res.status(401).json({ error: "Not authenticated" }); return; }
 
     if (!user.youtubeChannelId) {
-      res.json([{
-        id: 1, type: "info",
-        message: "Sign in with Google to connect your YouTube channel and unlock AI-powered insights.",
-      }]);
+      res.json([{ id: 1, type: "info", message: "Sign in with Google to connect your YouTube channel and unlock AI-powered insights." }]);
       return;
     }
 
@@ -535,7 +671,7 @@ router.get("/dashboard/ai-insights", async (req, res): Promise<void> => {
     const insights: any[] = [];
 
     if (accessToken && user.youtubeChannelId) {
-      const [analyticsData, impressionsData, channelData] = await Promise.all([
+      const [analyticsData, impressionsData] = await Promise.all([
         AuthController.fetchYouTubeAnalytics(
           accessToken, user.youtubeChannelId, daysAgo(28), today(),
           "views,estimatedMinutesWatched,averageViewDuration"
@@ -544,95 +680,39 @@ router.get("/dashboard/ai-insights", async (req, res): Promise<void> => {
           accessToken, user.youtubeChannelId, daysAgo(28), today(),
           "impressions,impressionsClickThroughRate"
         ).catch(() => null),
-        AuthController.fetchYouTubeChannel(accessToken),
       ]);
 
       const row = analyticsData?.rows?.[0];
       const impRow = impressionsData?.rows?.[0];
       if (row) {
-        const [views, watchMinutes, avgDuration] = row;
-        const impressions = impRow?.[0] ?? 0;
+        const [, , avgDuration] = row;
         const ctr = impRow?.[1] ?? 0;
         const avgDurationMin = (avgDuration ?? 0) / 60;
         const ctrPct = (ctr ?? 0) * 100;
 
         if (ctrPct < 3) {
-          insights.push({ id: 1, type: "warning", message: `Your CTR is ${ctrPct.toFixed(1)}% — below average. Consider testing more eye-catching thumbnails and titles to improve click-through rate.` });
+          insights.push({ id: 1, type: "warning", message: `Your CTR is ${ctrPct.toFixed(1)}% — below average. Consider testing more eye-catching thumbnails and titles.` });
         } else if (ctrPct > 7) {
-          insights.push({ id: 1, type: "opportunity", message: `Excellent CTR of ${ctrPct.toFixed(1)}%! Your thumbnails and titles are resonating. Keep this style consistent across new uploads.` });
+          insights.push({ id: 1, type: "opportunity", message: `Excellent CTR of ${ctrPct.toFixed(1)}%! Your thumbnails and titles are resonating. Keep this style consistent.` });
         } else {
-          insights.push({ id: 1, type: "tip", message: `Your CTR is ${ctrPct.toFixed(1)}%. The YouTube average is 4–5%. A/B test different thumbnail styles to push this higher.` });
+          insights.push({ id: 1, type: "tip", message: `Your CTR is ${ctrPct.toFixed(1)}%. YouTube average is 4–5%. A/B test thumbnail styles to push this higher.` });
         }
 
         if (avgDurationMin < 3) {
-          insights.push({ id: 2, type: "warning", message: `Average view duration is ${avgDurationMin.toFixed(1)} min — viewers are dropping off early. Open with a stronger hook in the first 30 seconds.` });
+          insights.push({ id: 2, type: "warning", message: `Average view duration is ${avgDurationMin.toFixed(1)} min — viewers drop off early. Open with a stronger hook in the first 30 seconds.` });
         } else {
           insights.push({ id: 2, type: "tip", message: `Average view duration: ${avgDurationMin.toFixed(1)} min. Strong retention. Consider adding chapters to boost further watch time.` });
         }
-
-        if (impressions > 10000 && views < impressions * 0.03) {
-          insights.push({ id: 3, type: "opportunity", message: `You have ${Math.round(impressions).toLocaleString()} impressions but only ${Math.round(views).toLocaleString()} views. Fixing CTR alone could unlock thousands of additional views.` });
-        }
-
-        insights.push({ id: 4, type: "tip", message: `Upload consistency matters. Channels that post 2–3× per week see 40% faster subscriber growth than those posting less.` });
-        insights.push({ id: 5, type: "opportunity", message: `Based on your watch time of ${Math.round(watchMinutes / 60).toLocaleString()} hours, YouTube is already distributing your content. Optimize descriptions with searchable keywords to further increase discovery.` });
-      } else {
-        insights.push({ id: 1, type: "tip", message: `Channel "${user.youtubeChannelName}" is connected. Upload videos and return in 24-48 hours for AI-driven analytics insights.` });
       }
     }
 
-    if (insights.length === 0) {
-      insights.push({ id: 1, type: "info", message: "Connect your YouTube channel to unlock AI-powered insights based on your real channel data." });
+    if (!insights.length) {
+      insights.push({ id: 1, type: "info", message: "Not enough data to generate insights yet. Keep publishing and check back soon." });
     }
 
     res.json(insights);
   } catch (err: any) {
     req.log.error({ err }, "Error in getDashboardAiInsights");
-    res.status(500).json({ error: "Internal server error" });
-  }
-});
-
-router.get("/dashboard/videos", async (req, res): Promise<void> => {
-  try {
-    const user = await getUserFromRequest(req);
-    if (!user) { res.status(401).json({ error: "Not authenticated" }); return; }
-
-    const maxResults = parseInt((req.query.maxResults as string) || "20");
-    const accessToken = await getAccessToken(user);
-
-    if (accessToken && user.youtubeChannelId) {
-      const channelData = await AuthController.fetchYouTubeChannel(accessToken);
-      const uploadsPlaylistId = channelData?.uploadsPlaylistId;
-
-      if (uploadsPlaylistId) {
-        const playlistData = await AuthController.fetchYouTubeVideos(accessToken, uploadsPlaylistId, Math.min(maxResults, 50));
-        if (playlistData?.items?.length) {
-          const videoIds = playlistData.items.map((item: any) => item.contentDetails?.videoId).filter(Boolean);
-          const statsData = await AuthController.fetchVideoStats(accessToken, videoIds);
-
-          if (statsData?.items) {
-            const videos = statsData.items.map((item: any) => ({
-              id: item.id,
-              title: item.snippet?.title ?? "Unknown",
-              publishedAt: item.snippet?.publishedAt ?? null,
-              views: parseInt(item.statistics?.viewCount ?? "0"),
-              likes: parseInt(item.statistics?.likeCount ?? "0"),
-              comments: parseInt(item.statistics?.commentCount ?? "0"),
-              thumbnail: item.snippet?.thumbnails?.medium?.url ?? item.snippet?.thumbnails?.default?.url,
-              duration: item.contentDetails?.duration ?? null,
-              url: `https://youtube.com/watch?v=${item.id}`,
-              description: item.snippet?.description?.slice(0, 200) ?? "",
-            }));
-            res.json({ videos, total: statsData.items.length, dataSource: "youtube" });
-            return;
-          }
-        }
-      }
-    }
-
-    res.json({ videos: [], total: 0, dataSource: "none" });
-  } catch (err: any) {
-    req.log.error({ err }, "Error in getDashboardVideos");
     res.status(500).json({ error: "Internal server error" });
   }
 });
@@ -644,11 +724,18 @@ router.get("/dashboard/performance-series", async (req, res): Promise<void> => {
 
     const metric = (req.query.metric as string) || "views";
     const period = (req.query.period as string) || "28d";
-    const days = period === "7d" ? 7 : period === "28d" ? 28 : period === "90d" ? 90 : 365;
+    const days = periodToDays(period);
+    const startDate = period === "lifetime" ? "2010-01-01" : daysAgo(days);
+
     const accessToken = await getAccessToken(user);
     const channelId = user.youtubeChannelId;
 
-    const validMetrics: Record<string, string> = {
+    if (!accessToken || !channelId) {
+      res.json({ series: [], dataSource: "none" });
+      return;
+    }
+
+    const METRIC_MAP: Record<string, string> = {
       views: "views",
       watchTime: "estimatedMinutesWatched",
       subscribers: "subscribersGained",
@@ -656,24 +743,97 @@ router.get("/dashboard/performance-series", async (req, res): Promise<void> => {
       ctr: "impressionsClickThroughRate",
     };
 
-    const ytMetric = validMetrics[metric] || "views";
+    const ytMetric = METRIC_MAP[metric] ?? "views";
+    let data: any = null;
 
-    if (accessToken && channelId) {
-      const seriesData = await AuthController.fetchYouTubeAnalytics(
-        accessToken, channelId, daysAgo(days), today(), ytMetric, "day"
-      );
+    if (ytMetric === "impressions" || ytMetric === "impressionsClickThroughRate") {
+      data = await AuthController.fetchYouTubeAnalytics(accessToken, channelId, startDate, today(), ytMetric, "day").catch(() => null);
+    } else {
+      data = await AuthController.fetchYouTubeAnalytics(accessToken, channelId, startDate, today(), ytMetric, "day").catch(() => null);
+    }
 
-      const series = seriesData?.rows
-        ? seriesData.rows.map((r: any) => ({ date: String(r[0] ?? ""), value: r[1] ?? 0 }))
-        : [];
+    const series = (data?.rows ?? []).map((r: any[]) => ({ date: r[0], value: r[1] ?? 0 }));
+    res.json({ series, dataSource: "youtube" });
+  } catch (err: any) {
+    req.log.error({ err }, "Error in getDashboardPerformanceSeries");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
 
-      res.json({ series, metric, period, dataSource: "youtube" });
+router.get("/dashboard/videos", async (req, res): Promise<void> => {
+  try {
+    const user = await getUserFromRequest(req);
+    if (!user) { res.status(401).json({ error: "Not authenticated" }); return; }
+
+    const maxResults = parseInt((req.query.maxResults as string) || "20", 10);
+    const period = (req.query.period as string) || "lifetime";
+    const startDate = period === "lifetime" ? "2010-01-01" : daysAgo(periodToDays(period));
+
+    const accessToken = await getAccessToken(user);
+    const channelId = user.youtubeChannelId;
+
+    if (!accessToken || !channelId) {
+      res.json({ videos: [], dataSource: "none", message: "Connect your YouTube channel to see your videos" });
       return;
     }
 
-    res.json({ series: [], metric, period, dataSource: "none" });
+    const channelData = await AuthController.fetchYouTubeChannel(accessToken);
+    const uploadsPlaylistId = channelData?.uploadsPlaylistId;
+    if (!uploadsPlaylistId) { res.json({ videos: [], dataSource: "youtube" }); return; }
+
+    const playlistData = await AuthController.fetchYouTubeVideos(accessToken, uploadsPlaylistId, maxResults);
+    const videoIds: string[] = (playlistData?.items ?? []).map((i: any) => i.contentDetails?.videoId).filter(Boolean);
+    if (!videoIds.length) { res.json({ videos: [], dataSource: "youtube" }); return; }
+
+    const [statsData, analyticsData] = await Promise.all([
+      AuthController.fetchVideoStats(accessToken, videoIds),
+      (async () => {
+        try {
+          const params = new URLSearchParams({
+            ids: `channel==${channelId}`, startDate, endDate: today(),
+            metrics: "views,estimatedMinutesWatched,averageViewDuration,impressions,impressionsClickThroughRate",
+            dimensions: "video", sort: "-views", maxResults: String(maxResults),
+          });
+          const r = await fetch(`https://youtubeanalytics.googleapis.com/v2/reports?${params}`, { headers: { Authorization: `Bearer ${accessToken}` } });
+          return r.ok ? r.json() : null;
+        } catch { return null; }
+      })(),
+    ]);
+
+    const analyticsMap: Record<string, any> = {};
+    for (const row of (analyticsData?.rows ?? [])) {
+      const vid = row[0];
+      if (vid) analyticsMap[vid] = {
+        analyticsViews: Math.round(row[1] ?? 0),
+        watchMinutes: Math.round(row[2] ?? 0),
+        avgViewDuration: parseFloat(((row[3] ?? 0) / 60).toFixed(2)),
+        impressions: Math.round(row[4] ?? 0),
+        ctr: parseFloat(((row[5] ?? 0) * 100).toFixed(2)),
+      };
+    }
+
+    const videos = (statsData?.items ?? []).map((item: any) => {
+      const an = analyticsMap[item.id] ?? null;
+      return {
+        id: item.id,
+        title: item.snippet?.title ?? "Unknown",
+        publishedAt: item.snippet?.publishedAt?.split("T")[0] ?? "",
+        views: parseInt(item.statistics?.viewCount ?? "0"),
+        likes: parseInt(item.statistics?.likeCount ?? "0"),
+        comments: parseInt(item.statistics?.commentCount ?? "0"),
+        thumbnail: item.snippet?.thumbnails?.medium?.url ?? item.snippet?.thumbnails?.default?.url,
+        duration: item.contentDetails?.duration ?? null,
+        url: `https://youtube.com/watch?v=${item.id}`,
+        ctr: an?.ctr ?? null,
+        avgViewDuration: an?.avgViewDuration ?? null,
+        impressions: an?.impressions ?? null,
+        watchMinutes: an?.watchMinutes ?? null,
+      };
+    });
+
+    res.json({ videos, dataSource: "youtube" });
   } catch (err: any) {
-    req.log.error({ err }, "Error in getPerformanceSeries");
+    req.log.error({ err }, "Error in getDashboardVideos");
     res.status(500).json({ error: "Internal server error" });
   }
 });
