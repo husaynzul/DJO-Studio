@@ -239,16 +239,12 @@ export default function AnalyticsPerformance() {
 
       {/* Per-Video Analytics Notice */}
       {!hasAnalyticsData && (rawVideos ?? []).length > 0 && (
-        <div className="flex items-start gap-3 p-4 bg-amber-950/20 border border-amber-800/40 rounded-lg">
-          <Info className="w-4 h-4 text-amber-400 mt-0.5 shrink-0" />
-          <div>
-            <p className="text-sm text-amber-300 font-medium">CTR & AVD data requires re-authorization</p>
-            <p className="text-xs text-amber-400/80 mt-1">
-              Per-video CTR and Average View Duration need the <code className="bg-amber-900/40 px-1 rounded">yt-analytics.readonly</code> scope
-              with the <code className="bg-amber-900/40 px-1 rounded">video</code> dimension. If you see "N/A" for CTR/AVD,
-              please <a href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/api/auth/google`} className="underline text-amber-300 hover:text-white">reconnect your account</a> to grant updated permissions.
-            </p>
-          </div>
+        <div className="flex items-start gap-3 p-4 bg-[#141414] border border-[#2a2a2a] rounded-lg">
+          <Info className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
+          <p className="text-xs text-muted-foreground">
+            CTR, AVD and Impression data appear once YouTube has enough view activity to report per-video metrics.
+            Click any video row to see its full analytics breakdown.
+          </p>
         </div>
       )}
 

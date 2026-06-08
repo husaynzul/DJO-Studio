@@ -9,8 +9,9 @@ export default function AnalyticsAudience() {
   const genderData = audience ? [
     { name: "Male", value: audience.genderSplit?.male || 0 },
     { name: "Female", value: audience.genderSplit?.female || 0 },
-    { name: "Other", value: audience.genderSplit?.other || 0 },
-  ] : [];
+    { name: "Unspecified", value: audience.genderSplit?.other || 0 },
+  ].filter(g => g.value > 0) : [];
+  const genderMostlyUnspecified = (audience?.genderSplit?.other ?? 0) > 70;
 
   return (
     <div className="space-y-5">
@@ -55,7 +56,20 @@ export default function AnalyticsAudience() {
         <Card className="bg-[#141414] border-[#2a2a2a]">
           <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold">Gender Split</CardTitle></CardHeader>
           <CardContent>
-            {isLoading ? <Skeleton className="h-48 w-full" /> : (
+            {isLoading ? <Skeleton className="h-48 w-full" /> : genderMostlyUnspecified ? (
+              <div className="py-4 space-y-3">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">Unspecified</span>
+                  <span className="text-white font-medium">{audience?.genderSplit?.other ?? 0}%</span>
+                </div>
+                <div className="h-2 bg-[#1a1a1a] rounded-full overflow-hidden">
+                  <div className="h-full bg-[#6b7280] rounded-full" style={{ width: `${audience?.genderSplit?.other ?? 0}%` }} />
+                </div>
+                <p className="text-[10px] text-muted-foreground mt-2">
+                  YouTube reports most viewers as unspecified — viewers who haven't set a gender in their account.
+                </p>
+              </div>
+            ) : (
               <div className="flex items-center gap-6">
                 <ResponsiveContainer width="60%" height={192}>
                   <PieChart>

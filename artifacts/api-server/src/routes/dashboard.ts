@@ -50,12 +50,17 @@ router.get("/dashboard/stats", async (req, res): Promise<void> => {
     const channelId = user.youtubeChannelId;
 
     if (accessToken && channelId) {
-      const [channelData, analyticsData, prevAnalyticsData, revenueData, seriesData, subSeriesData] = await Promise.all([
+      // impressions/CTR must be a separate query — combining with other metrics causes 400 on some channels
+      const [channelData, analyticsData, impressionsData, prevAnalyticsData, revenueData, seriesData, subSeriesData] = await Promise.all([
         AuthController.fetchYouTubeChannel(accessToken),
         AuthController.fetchYouTubeAnalytics(
           accessToken, channelId, daysAgo(28), today(),
-          "views,estimatedMinutesWatched,averageViewDuration,impressions,impressionsClickThroughRate,subscribersGained,subscribersLost,likes,comments,shares"
+          "views,estimatedMinutesWatched,averageViewDuration,subscribersGained,subscribersLost,likes,comments,shares"
         ),
+        AuthController.fetchYouTubeAnalytics(
+          accessToken, channelId, daysAgo(28), today(),
+          "impressions,impressionsClickThroughRate"
+        ).catch(() => null),
         AuthController.fetchYouTubeAnalytics(
           accessToken, channelId, daysAgo(56), daysAgo(29),
           "views,estimatedMinutesWatched"
@@ -75,17 +80,18 @@ router.get("/dashboard/stats", async (req, res): Promise<void> => {
       const current = analyticsData?.rows?.[0];
       const prev = prevAnalyticsData?.rows?.[0];
       const rev = revenueData?.rows?.[0];
+      const imp = impressionsData?.rows?.[0];
 
       const views = current?.[0] ?? 0;
       const watchMinutes = current?.[1] ?? 0;
       const avgViewDuration = current?.[2] ?? 0;
-      const impressions = current?.[3] ?? 0;
-      const ctr = current?.[4] ?? 0;
-      const subsGained = current?.[5] ?? 0;
-      const subsLost = current?.[6] ?? 0;
-      const likes = current?.[7] ?? 0;
-      const comments = current?.[8] ?? 0;
-      const shares = current?.[9] ?? 0;
+      const subsGained = current?.[3] ?? 0;
+      const subsLost = current?.[4] ?? 0;
+      const likes = current?.[5] ?? 0;
+      const comments = current?.[6] ?? 0;
+      const shares = current?.[7] ?? 0;
+      const impressions = imp?.[0] ?? 0;
+      const ctr = imp?.[1] ?? 0;
 
       const prevViews = prev?.[0] ?? 0;
       const prevWatchMinutes = prev?.[1] ?? 0;
@@ -529,17 +535,24 @@ router.get("/dashboard/ai-insights", async (req, res): Promise<void> => {
     const insights: any[] = [];
 
     if (accessToken && user.youtubeChannelId) {
-      const [analyticsData, channelData] = await Promise.all([
+      const [analyticsData, impressionsData, channelData] = await Promise.all([
         AuthController.fetchYouTubeAnalytics(
           accessToken, user.youtubeChannelId, daysAgo(28), today(),
-          "views,estimatedMinutesWatched,impressions,impressionsClickThroughRate,averageViewDuration"
+          "views,estimatedMinutesWatched,averageViewDuration"
+        ).catch(() => null),
+        AuthController.fetchYouTubeAnalytics(
+          accessToken, user.youtubeChannelId, daysAgo(28), today(),
+          "impressions,impressionsClickThroughRate"
         ).catch(() => null),
         AuthController.fetchYouTubeChannel(accessToken),
       ]);
 
       const row = analyticsData?.rows?.[0];
+      const impRow = impressionsData?.rows?.[0];
       if (row) {
-        const [views, watchMinutes, impressions, ctr, avgDuration] = row;
+        const [views, watchMinutes, avgDuration] = row;
+        const impressions = impRow?.[0] ?? 0;
+        const ctr = impRow?.[1] ?? 0;
         const avgDurationMin = (avgDuration ?? 0) / 60;
         const ctrPct = (ctr ?? 0) * 100;
 

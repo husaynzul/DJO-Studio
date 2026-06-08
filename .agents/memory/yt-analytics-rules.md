@@ -6,7 +6,10 @@ description: Critical rules for YouTube Analytics API calls and token lifecycle 
 ## Incompatible metric combinations (cause 400)
 - NEVER put `averageViewPercentage` + `impressionsClickThroughRate` in the same query — they are from incompatible metric groups
 - NEVER use `dislikes` (removed from API December 2021)
-- Safe combined query: `views,estimatedMinutesWatched,averageViewDuration,impressions,impressionsClickThroughRate`
+- NEVER combine `impressions` or `impressionsClickThroughRate` with other engagement metrics (views, watchTime, etc.) in a channel-level query (no dimension) — causes "Unknown identifier (impressions)" 400 on many channels
+- SAFE: `views,estimatedMinutesWatched,averageViewDuration` together (no impressions)
+- SAFE: `impressions,impressionsClickThroughRate` as a SEPARATE query with `.catch(() => null)` so failure doesn't break main metrics
+- SAFE with `dimensions=video`: `views,estimatedMinutesWatched,averageViewDuration,impressions,impressionsClickThroughRate` — per-video dimension queries DO support impressions
 - Safe separate query for percentage: `averageViewPercentage` alone or with `views`
 
 ## Token expiry (caused all Analytics API 401s)

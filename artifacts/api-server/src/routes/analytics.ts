@@ -73,13 +73,17 @@ router.get("/analytics/performance", async (req, res): Promise<void> => {
       return;
     }
 
-    // NOTE: averageViewPercentage + impressionsClickThroughRate are incompatible in one query.
-    // Split into: (1) main metrics, (2) daily series, (3) top videos — all in parallel.
-    const [analyticsData, seriesData, videosData] = await Promise.all([
+    // impressions/CTR must be a SEPARATE query — including them with other metrics causes 400 on some channels.
+    // Split into: (1) main engagement metrics, (2) impressions/CTR, (3) daily series, (4) top videos
+    const [analyticsData, impressionsData, seriesData, videosData] = await Promise.all([
       AuthController.fetchYouTubeAnalytics(
         accessToken, channelId, startDate, endDate,
-        "views,estimatedMinutesWatched,averageViewDuration,impressions,impressionsClickThroughRate"
+        "views,estimatedMinutesWatched,averageViewDuration"
       ),
+      AuthController.fetchYouTubeAnalytics(
+        accessToken, channelId, startDate, endDate,
+        "impressions,impressionsClickThroughRate"
+      ).catch(() => null),
       AuthController.fetchYouTubeAnalytics(
         accessToken, channelId, startDate, endDate,
         "views", "day"
@@ -91,8 +95,9 @@ router.get("/analytics/performance", async (req, res): Promise<void> => {
     const views = Math.round(row?.[0] ?? 0);
     const watchMinutes = row?.[1] ?? 0;
     const avgViewDuration = row?.[2] ?? 0;
-    const impressions = Math.round(row?.[3] ?? 0);
-    const ctr = row?.[4] ?? 0;
+    const impRow = impressionsData?.rows?.[0];
+    const impressions = Math.round(impRow?.[0] ?? 0);
+    const ctr = impRow?.[1] ?? 0;
 
     const viewsSeries = (seriesData?.rows ?? []).map((r: any[]) => ({ date: r[0], value: Math.round(r[1] ?? 0) }));
 
@@ -208,12 +213,13 @@ router.get("/analytics/audience", async (req, res): Promise<void> => {
 
     if (accessToken && channelId) {
       const endDate = today();
-      const startDate = daysAgo(28);
+      const startDate = daysAgo(365);
 
-      // Both calls need explicit dimensions — without them the API returns channel-level aggregates
+      // Age/gender uses lifetime to overcome YouTube's privacy thresholds (USER_SPECIFIED issue)
+      // Devices/geo use period-limited dates for recency
       const [ageGenderData, geoData] = await Promise.all([
         AuthController.fetchYouTubeAnalyticsDimension(
-          accessToken, channelId, startDate, endDate,
+          accessToken, channelId, "2010-01-01", endDate,
           "viewerPercentage", "ageGroup,gender"
         ).catch(() => null),
         AuthController.fetchYouTubeAnalyticsDimension(
@@ -505,7 +511,7 @@ router.get("/analytics/videos", async (req, res): Promise<void> => {
               try {
                 const params = new URLSearchParams({
                   ids: `channel==${channelId}`,
-                  startDate: daysAgo(365),
+                  startDate: "2010-01-01",
                   endDate: today(),
                   metrics: "views,estimatedMinutesWatched,averageViewDuration,impressions,impressionsClickThroughRate",
                   dimensions: "video",
@@ -666,7 +672,8 @@ router.get("/analytics/video/:videoId", async (req, res): Promise<void> => {
     // Fire all queries in parallel
     const [
       videoInfo,
-      overviewData,
+      overviewEngData,
+      overviewReachData,
       seriesData,
       trafficData,
       deviceData,
@@ -676,10 +683,15 @@ router.get("/analytics/video/:videoId", async (req, res): Promise<void> => {
     ] = await Promise.all([
       // 1. YouTube Data API v3 for video metadata
       AuthController.fetchVideoStats(accessToken, [videoId]),
-      // 2. Lifetime overview metrics
+      // 2a. Lifetime engagement metrics (averageViewPercentage incompatible with impressionsClickThroughRate — must be separate)
       analyticsQuery(
         accessToken, channelId, videoId,
-        "views,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,likes,comments,shares,subscribersGained,impressions,impressionsClickThroughRate",
+        "views,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,likes,comments,shares,subscribersGained",
+      ),
+      // 2b. Lifetime reach metrics (separate query required)
+      analyticsQuery(
+        accessToken, channelId, videoId,
+        "impressions,impressionsClickThroughRate",
       ),
       // 3. Daily view series (last 365 days)
       analyticsQuery(
@@ -746,17 +758,18 @@ router.get("/analytics/video/:videoId", async (req, res): Promise<void> => {
       url: `https://youtube.com/watch?v=${item.id}`,
     } : null;
 
-    // Parse overview metrics (lifetime)
+    // Parse overview metrics (lifetime) — two separate queries merged
     let overview: Record<string, number | null> = {
       views: null, watchMinutes: null, avgViewDuration: null,
       avgViewPercentage: null, likes: null, comments: null,
       shares: null, subscribersGained: null, impressions: null, ctr: null,
     };
-    if (overviewData?.rows?.length) {
-      const r = overviewData.rows[0];
+    if (overviewEngData?.rows?.length) {
+      const r = overviewEngData.rows[0];
       // columns: views[0], estimatedMinutesWatched[1], averageViewDuration[2], averageViewPercentage[3],
-      //          likes[4], comments[5], shares[6], subscribersGained[7], impressions[8], impressionsClickThroughRate[9]
+      //          likes[4], comments[5], shares[6], subscribersGained[7]
       overview = {
+        ...overview,
         views: Math.round(r[0] ?? 0),
         watchMinutes: Math.round(r[1] ?? 0),
         watchHours: parseFloat(((r[1] ?? 0) / 60).toFixed(1)),
@@ -767,9 +780,13 @@ router.get("/analytics/video/:videoId", async (req, res): Promise<void> => {
         comments: Math.round(r[5] ?? 0),
         shares: Math.round(r[6] ?? 0),
         subscribersGained: Math.round(r[7] ?? 0),
-        impressions: Math.round(r[8] ?? 0),
-        ctr: parseFloat(((r[9] ?? 0) * 100).toFixed(2)),
       };
+    }
+    if (overviewReachData?.rows?.length) {
+      const r = overviewReachData.rows[0];
+      // columns: impressions[0], impressionsClickThroughRate[1]
+      overview.impressions = Math.round(r[0] ?? 0);
+      overview.ctr = parseFloat(((r[1] ?? 0) * 100).toFixed(2));
     }
 
     // Parse view series
@@ -821,17 +838,17 @@ router.get("/analytics/video/:videoId", async (req, res): Promise<void> => {
       }));
 
     // Parse age + gender
-    const ageGroups: Record<string, { male: number; female: number }> = {};
+    const ageGroups: Record<string, { male: number; female: number; userSpec: number }> = {};
     let malePct = 0, femalePct = 0, userSpecPct = 0;
 
     for (const r of (ageGenderData?.rows ?? [])) {
       const age = r[0] as string;
       const gender = r[1] as string;
       const pct = parseFloat(r[2] ?? 0);
-      if (!ageGroups[age]) ageGroups[age] = { male: 0, female: 0 };
+      if (!ageGroups[age]) ageGroups[age] = { male: 0, female: 0, userSpec: 0 };
       if (gender === "MALE") { ageGroups[age].male += pct; malePct += pct; }
       else if (gender === "FEMALE") { ageGroups[age].female += pct; femalePct += pct; }
-      else { userSpecPct += pct; }
+      else { ageGroups[age].userSpec += pct; userSpecPct += pct; }
     }
 
     const totalGender = malePct + femalePct + userSpecPct || 1;
@@ -847,7 +864,8 @@ router.get("/analytics/video/:videoId", async (req, res): Promise<void> => {
           age: age.replace("age", "").replace("_", "–"),
           male: parseFloat(g.male.toFixed(1)),
           female: parseFloat(g.female.toFixed(1)),
-          total: parseFloat((g.male + g.female).toFixed(1)),
+          userSpec: parseFloat(g.userSpec.toFixed(1)),
+          total: parseFloat((g.male + g.female + g.userSpec).toFixed(1)),
         })),
     };
 

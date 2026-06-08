@@ -723,13 +723,14 @@ export default function VideoAnalytics() {
                     {demographics.ageGroups.map((ag: any) => (
                       <div key={ag.age}>
                         <div className="flex justify-between text-xs mb-1">
-                          <span className="text-white">{ag.age} years</span>
+                          <span className="text-white">{ag.age} yrs</span>
                           <span className="text-muted-foreground">{ag.total}%</span>
                         </div>
-                        {/* Stacked male/female bar */}
+                        {/* Stacked male/female/unspecified bar */}
                         <div className="h-2 bg-[#1a1a1a] rounded-full overflow-hidden flex">
                           <div className="h-full bg-blue-500" style={{ width: `${ag.male}%` }} />
                           <div className="h-full bg-pink-500" style={{ width: `${ag.female}%` }} />
+                          <div className="h-full bg-gray-500" style={{ width: `${ag.userSpec ?? 0}%` }} />
                         </div>
                       </div>
                     ))}
@@ -737,6 +738,7 @@ export default function VideoAnalytics() {
                   <div className="flex gap-4 mt-3 text-[10px] text-muted-foreground">
                     <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-blue-500 inline-block" />Male</span>
                     <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-pink-500 inline-block" />Female</span>
+                    <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-gray-500 inline-block" />Unspecified</span>
                   </div>
                 </div>
               </CardContent>
