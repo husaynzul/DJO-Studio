@@ -7,11 +7,33 @@ import {
   Eye, Clock, Users, DollarSign, TrendingUp, ThumbsUp, Download,
   Smartphone, Monitor, Tv, Tablet, Play, ExternalLink,
   ArrowUpRight, ArrowDownRight, ChevronDown, UserPlus,
+  GripHorizontal, X, Plus, RotateCcw, Settings2,
 } from "lucide-react";
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
   PieChart, Pie, Cell,
 } from "recharts";
+import RGL from "react-grid-layout";
+import "react-grid-layout/css/styles.css";
+import { useDashboardLayout, WIDGET_DEFS, type WidgetId } from "@/hooks/useDashboardLayout";
+import { useRef, useEffect } from "react";
+
+const GridLayout: any = (RGL as any).default ?? RGL;
+
+function useContainerWidth(fallback = 1200) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(fallback);
+  useEffect(() => {
+    if (!ref.current) return;
+    const ro = new ResizeObserver(entries => {
+      for (const e of entries) setWidth(e.contentRect.width);
+    });
+    ro.observe(ref.current);
+    setWidth(ref.current.offsetWidth);
+    return () => ro.disconnect();
+  }, []);
+  return { ref, width };
+}
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -121,7 +143,7 @@ function KpiCard({
 }) {
   const isPos = (delta ?? 0) >= 0;
   return (
-    <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4 flex flex-col gap-1 hover:border-[#2a2a2a] transition-colors min-w-0">
+    <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4 flex flex-col gap-1 hover:border-[#2a2a2a] transition-colors min-w-0 h-full">
       <div className="flex items-start justify-between gap-2">
         <p className="text-[11px] text-[#666] font-medium leading-tight">{label}</p>
         <div className={cn("w-8 h-8 rounded-full flex items-center justify-center shrink-0", iconBg)}>
@@ -178,7 +200,7 @@ function PerformanceChart({ period }: { period: string }) {
   const cfg = METRIC_TABS.find(m => m.key === metric) ?? METRIC_TABS[0];
 
   return (
-    <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4">
+    <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4 h-full flex flex-col">
       <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
         <p className="text-sm font-semibold text-white">Channel performance</p>
         <div className="flex items-center gap-1.5 bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg px-2.5 py-1.5 text-xs text-[#888]">
@@ -196,29 +218,31 @@ function PerformanceChart({ period }: { period: string }) {
         ))}
       </div>
       {isLoading ? (
-        <Skeleton className="h-52 w-full bg-[#1a1a1a] rounded-lg" />
+        <Skeleton className="flex-1 w-full bg-[#1a1a1a] rounded-lg" />
       ) : chartData.length === 0 ? (
-        <div className="h-52 flex items-center justify-center text-[#444] text-xs">
+        <div className="flex-1 flex items-center justify-center text-[#444] text-xs">
           Connect your YouTube channel to see performance data
         </div>
       ) : (
-        <ResponsiveContainer width="100%" height={200}>
-          <AreaChart data={chartData} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
-            <defs>
-              <linearGradient id="perfGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor={cfg.color} stopOpacity={0.25} />
-                <stop offset="95%" stopColor={cfg.color} stopOpacity={0} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="#1a1a1a" vertical={false} />
-            <XAxis dataKey="date" tick={{ fill: "#444", fontSize: 10 }} tickLine={false} axisLine={false} interval="preserveStartEnd" />
-            <YAxis tick={{ fill: "#444", fontSize: 10 }} tickLine={false} axisLine={false} tickFormatter={v => fmt(v)} />
-            <Tooltip contentStyle={{ backgroundColor: "#1a1a1a", border: "1px solid #2a2a2a", borderRadius: "8px", fontSize: 11 }}
-              labelStyle={{ color: "#fff" }} itemStyle={{ color: cfg.color }}
-              formatter={(v: any) => [fmt(v), cfg.label]} />
-            <Area type="monotone" dataKey="value" stroke={cfg.color} strokeWidth={2} fill="url(#perfGrad)" dot={false} activeDot={{ r: 3, fill: cfg.color }} />
-          </AreaChart>
-        </ResponsiveContainer>
+        <div className="flex-1 min-h-0">
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={chartData} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
+              <defs>
+                <linearGradient id="perfGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor={cfg.color} stopOpacity={0.25} />
+                  <stop offset="95%" stopColor={cfg.color} stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="#1a1a1a" vertical={false} />
+              <XAxis dataKey="date" tick={{ fill: "#444", fontSize: 10 }} tickLine={false} axisLine={false} interval="preserveStartEnd" />
+              <YAxis tick={{ fill: "#444", fontSize: 10 }} tickLine={false} axisLine={false} tickFormatter={v => fmt(v)} />
+              <Tooltip contentStyle={{ backgroundColor: "#1a1a1a", border: "1px solid #2a2a2a", borderRadius: "8px", fontSize: 11 }}
+                labelStyle={{ color: "#fff" }} itemStyle={{ color: cfg.color }}
+                formatter={(v: any) => [fmt(v), cfg.label]} />
+              <Area type="monotone" dataKey="value" stroke={cfg.color} strokeWidth={2} fill="url(#perfGrad)" dot={false} activeDot={{ r: 3, fill: cfg.color }} />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
       )}
       <button className="mt-2 text-[11px] text-[#555] hover:text-white transition-colors">See more</button>
     </div>
@@ -235,7 +259,7 @@ function TopContentCard({ period }: { period: string }) {
   const videos: any[] = Array.isArray(topVideos) ? topVideos : [];
 
   return (
-    <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4 flex flex-col">
+    <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4 flex flex-col h-full">
       <p className="text-sm font-semibold text-white mb-3">Top content</p>
       {isLoading ? (
         <div className="space-y-2">{[...Array(5)].map((_, i) => <Skeleton key={i} className="h-10 w-full bg-[#1a1a1a]" />)}</div>
@@ -292,7 +316,7 @@ function RealtimeCard() {
   const topVideos: any[] = d?.topRealtimeVideos ?? [];
 
   return (
-    <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4">
+    <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4 h-full flex flex-col">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
@@ -352,23 +376,19 @@ function RealtimeCard() {
   );
 }
 
-// ─── How Viewers Engaged (real engagement metrics) ────────────────────────────
+// ─── How Viewers Engaged ──────────────────────────────────────────────────────
 function ViewersEngagedCard({ stats, audienceData }: { stats: any; audienceData: any }) {
   const noData = !stats || stats.dataSource === "none";
 
   const views = stats?.views ?? 0;
   const likes = stats?.likes ?? 0;
   const comments = stats?.comments ?? 0;
-  const shares = stats?.shares ?? 0;
   const avgViewPct = stats?.averageViewPercentage;
   const ctr = stats?.ctr;
 
-  // Like / comment / share RATE per 1000 views
   const likeRate = views > 0 ? parseFloat(((likes / views) * 100).toFixed(2)) : null;
   const commentRate = views > 0 ? parseFloat(((comments / views) * 100).toFixed(2)) : null;
-  const shareRate = views > 0 ? parseFloat(((shares / views) * 100).toFixed(3)) : null;
 
-  // Subscribed vs unsubscribed from audience
   const subscribed = audienceData?.subscribedStatus?.subscribed ?? null;
   const unsubscribed = audienceData?.subscribedStatus?.unsubscribed ?? null;
 
@@ -380,7 +400,7 @@ function ViewersEngagedCard({ stats, audienceData }: { stats: any; audienceData:
   ].filter(r => r.value != null);
 
   return (
-    <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4">
+    <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4 h-full flex flex-col">
       <p className="text-xs font-semibold text-white mb-0.5">How viewers engaged</p>
       <p className="text-[10px] text-[#555] mb-3">YouTube Analytics · real metrics</p>
 
@@ -405,7 +425,6 @@ function ViewersEngagedCard({ stats, audienceData }: { stats: any; audienceData:
             ))}
           </div>
 
-          {/* Subscribed vs Unsubscribed */}
           {subscribed != null && unsubscribed != null && (subscribed + unsubscribed) > 0 && (
             <div className="mt-3 pt-3 border-t border-[#1a1a1a]">
               <p className="text-[10px] text-[#555] mb-2">Viewer subscription status</p>
@@ -438,7 +457,7 @@ function TrafficSourceTypesCard({ period, trafficData, trafficLoading }: { perio
   const totalViews = trafficData?.total ?? sources.reduce((a: number, s: any) => a + (s.views ?? 0), 0);
 
   return (
-    <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4">
+    <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4 h-full flex flex-col">
       <p className="text-xs font-semibold text-white mb-0.5">Traffic source types</p>
       <p className="text-[10px] text-[#555] mb-3">Views · {period.toUpperCase()}</p>
 
@@ -490,7 +509,7 @@ function TopGeographiesCard({ audienceData, audienceLoading, period }: { audienc
   const periodLabel = PERIOD_TABS.find(t => t.value === period)?.label ?? period.toUpperCase();
 
   return (
-    <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4">
+    <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4 h-full flex flex-col">
       <p className="text-xs font-semibold text-white mb-0.5">Top geographies</p>
       <p className="text-[10px] text-[#555] mb-3">Views by country · {periodLabel} · YouTube Analytics API</p>
 
@@ -527,7 +546,7 @@ function DeviceTypeCard({ audienceData, audienceLoading }: { audienceData: any; 
   const DEVICE_ICONS: Record<string, any> = { Mobile: Smartphone, Computer: Monitor, Tablet, TV: Tv };
 
   return (
-    <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4">
+    <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4 h-full flex flex-col">
       <p className="text-xs font-semibold text-white mb-0.5">Device type</p>
       <p className="text-[10px] text-[#555] mb-3">Watch time by device</p>
 
@@ -584,7 +603,7 @@ function TopTrafficSourcesSidebar({ trafficData, trafficLoading }: { trafficData
   const sources: any[] = trafficData?.sources ?? [];
 
   return (
-    <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4">
+    <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4 h-full flex flex-col">
       <p className="text-xs font-semibold text-white mb-3">Top traffic sources</p>
       {trafficLoading ? (
         <Skeleton className="h-28 w-full bg-[#1a1a1a]" />
@@ -628,7 +647,7 @@ function TopCountriesSidebar({ audienceData, audienceLoading }: { audienceData: 
   const countries: any[] = audienceData?.topCountries ?? [];
 
   return (
-    <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4">
+    <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4 h-full flex flex-col">
       <p className="text-xs font-semibold text-white mb-3">Top countries</p>
       {audienceLoading ? (
         <div className="space-y-2">{[...Array(5)].map((_, i) => <Skeleton key={i} className="h-5 w-full bg-[#1a1a1a]" />)}</div>
@@ -668,7 +687,7 @@ function TopShortsCard({ period }: { period: string }) {
   const isShowingShorts = shorts.length > 0;
 
   return (
-    <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4">
+    <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4 h-full flex flex-col">
       <p className="text-xs font-semibold text-white mb-0.5">
         {isShowingShorts ? "Top shorts" : "Top videos"}
       </p>
@@ -713,7 +732,7 @@ function FindShortsCard({ trafficData, trafficLoading }: { trafficData: any; tra
   const hasData = displaySources.length > 0;
 
   return (
-    <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4">
+    <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4 h-full flex flex-col">
       <p className="text-xs font-semibold text-white mb-0.5">How viewers find your shorts</p>
       <p className="text-[10px] text-[#555] mb-3">Views by source</p>
       {trafficLoading ? (
@@ -745,7 +764,7 @@ function ExternalSitesCard({ trafficData, trafficLoading }: { trafficData: any; 
   const hasData = externalSites.length > 0;
 
   return (
-    <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4">
+    <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4 h-full flex flex-col">
       <p className="text-xs font-semibold text-white mb-0.5">External sites or apps</p>
       <p className="text-[10px] text-[#555] mb-3">Views from external sources</p>
       {trafficLoading ? (
@@ -771,7 +790,7 @@ function ExternalSitesCard({ trafficData, trafficLoading }: { trafficData: any; 
   );
 }
 
-// ─── Viewer Schedule (day-of-week) ────────────────────────────────────────────
+// ─── Viewer Schedule ──────────────────────────────────────────────────────────
 function ViewerScheduleCard({ period }: { period: string }) {
   const { data, isLoading } = useQuery({
     queryKey: ["dashboard-viewer-schedule", period],
@@ -782,7 +801,6 @@ function ViewerScheduleCard({ period }: { period: string }) {
   const dayOfWeek: any[] = data?.dayOfWeek ?? [];
   const hasData = dayOfWeek.length > 0 && dayOfWeek.some((d: any) => d.views > 0);
 
-  // Build a 7-row heatmap where each cell = a "slot" combining real day intensity with a typical hour curve
   const HOUR_CURVE = [0.3, 0.2, 0.15, 0.15, 0.2, 0.3, 0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.9, 0.85, 0.8, 0.85, 0.9, 1.0, 0.95, 0.9, 0.85, 0.75, 0.6, 0.45];
 
   const heatmap = useMemo(() => {
@@ -795,7 +813,7 @@ function ViewerScheduleCard({ period }: { period: string }) {
   const HOURS_LABELS = ["12AM", "6AM", "12PM", "6PM"];
 
   return (
-    <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4">
+    <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4 h-full flex flex-col">
       <p className="text-xs font-semibold text-white mb-0.5">When your viewers are online</p>
       <p className="text-[10px] text-[#555] mb-3">Day-of-week · {period.toUpperCase()}</p>
 
@@ -847,7 +865,7 @@ function ViewerScheduleCard({ period }: { period: string }) {
 // ─── Subscription & Billing ───────────────────────────────────────────────────
 function SubscriptionCard() {
   return (
-    <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4">
+    <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4 h-full flex flex-col">
       <p className="text-xs font-semibold text-white mb-3">Subscription &amp; Billing</p>
       <div className="space-y-2">
         {[
@@ -862,6 +880,23 @@ function SubscriptionCard() {
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+// ─── KPI Grid ─────────────────────────────────────────────────────────────────
+function KpiGrid({ stats, sparklines, loading }: { stats: any; sparklines: any; loading: boolean }) {
+  const sp = sparklines?.sparklines ?? {};
+  return (
+    <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 h-full">
+      <KpiCard label="Views" value={stats?.views} delta={stats?.viewsDelta} icon={Eye}
+        iconBg="bg-red-500/10" iconColor="text-red-500" sparkData={sp.views} sparkColor="#ef4444" loading={loading} />
+      <KpiCard label="Watch Time (hrs)" value={stats?.watchHours} delta={stats?.watchHoursDelta} icon={Clock}
+        iconBg="bg-blue-500/10" iconColor="text-blue-500" sparkData={sp.watchTime} sparkColor="#3b82f6" loading={loading} />
+      <KpiCard label="Subscribers" value={stats?.subscribers} delta={stats?.subscribersDelta} icon={Users}
+        iconBg="bg-green-500/10" iconColor="text-green-500" sparkData={sp.subscribers} sparkColor="#22c55e" loading={loading} />
+      <KpiCard label="Revenue (est.)" value={stats?.revenue} delta={stats?.revenueDelta} prefix="$" icon={DollarSign}
+        iconBg="bg-yellow-500/10" iconColor="text-yellow-500" sparkData={sp.revenue} sparkColor="#f59e0b" loading={loading} />
     </div>
   );
 }
@@ -890,9 +925,47 @@ function getDateRangeLabel(period: string, statsData: any): string {
   return period.toUpperCase();
 }
 
+// ─── Grid Item Wrapper ────────────────────────────────────────────────────────
+function GridItem({
+  id, editMode, onRemove, children,
+}: {
+  id: WidgetId; editMode: boolean; onRemove: (id: WidgetId) => void; children: React.ReactNode;
+}) {
+  return (
+    <div className="relative h-full group">
+      {editMode && (
+        <>
+          <div
+            className="drag-handle absolute top-0 left-0 right-0 z-20 flex items-center justify-center gap-1.5
+              bg-[#1a1a1a]/95 rounded-t-xl cursor-grab active:cursor-grabbing border-b border-[#2a2a2a]"
+            style={{ height: 24 }}
+          >
+            <GripHorizontal className="w-4 h-4 text-[#555]" />
+            <span className="text-[10px] text-[#555] font-medium">
+              {WIDGET_DEFS.find(w => w.id === id)?.label}
+            </span>
+          </div>
+          <button
+            onMouseDown={e => e.stopPropagation()}
+            onClick={() => onRemove(id)}
+            className="absolute top-0.5 right-1 z-30 w-5 h-5 flex items-center justify-center
+              rounded-full bg-[#2a2a2a] hover:bg-red-600 text-[#666] hover:text-white transition-all"
+          >
+            <X className="w-3 h-3" />
+          </button>
+        </>
+      )}
+      <div className={cn("h-full overflow-y-auto rounded-xl", editMode && "pt-6")}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 // ─── Main Dashboard ───────────────────────────────────────────────────────────
 export default function Dashboard() {
   const [period, setPeriod] = useState("28d");
+  const [editMode, setEditMode] = useState(false);
 
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ["dashboard-stats", period],
@@ -920,11 +993,38 @@ export default function Dashboard() {
 
   const { data: me } = useGetMe({ query: { queryKey: getGetMeQueryKey(), retry: false } });
 
+  const { visible, getItemLayout, updateLayouts, removeWidget, addWidget, resetLayout } = useDashboardLayout();
+  const { ref: gridRef, width: gridWidth } = useContainerWidth();
+
   const s = stats as any;
-  const sp = (sparklines as any)?.sparklines ?? {};
   const connectBanner = !(me as any)?.youtubeChannelId;
   const dateRangeLabel = getDateRangeLabel(period, s);
   const periodDisplay = PERIOD_TABS.find(t => t.value === period)?.label ?? period.toUpperCase();
+
+  const hiddenWidgets = WIDGET_DEFS.filter(w => !visible.includes(w.id));
+
+  function renderWidget(id: WidgetId) {
+    switch (id) {
+      case "kpis":        return <KpiGrid stats={s} sparklines={sparklines} loading={statsLoading} />;
+      case "performance": return <PerformanceChart period={period} />;
+      case "top-content": return <TopContentCard period={period} />;
+      case "realtime":    return <RealtimeCard />;
+      case "engagement":  return <ViewersEngagedCard stats={s} audienceData={audienceData} />;
+      case "traffic-sources": return <TrafficSourceTypesCard period={period} trafficData={trafficData} trafficLoading={trafficLoading} />;
+      case "geography":   return <TopGeographiesCard audienceData={audienceData} audienceLoading={audienceLoading} period={period} />;
+      case "device":      return <DeviceTypeCard audienceData={audienceData} audienceLoading={audienceLoading} />;
+      case "shorts":      return <TopShortsCard period={period} />;
+      case "find-shorts": return <FindShortsCard trafficData={trafficData} trafficLoading={trafficLoading} />;
+      case "external":    return <ExternalSitesCard trafficData={trafficData} trafficLoading={trafficLoading} />;
+      case "schedule":    return <ViewerScheduleCard period={period} />;
+      case "top-traffic": return <TopTrafficSourcesSidebar trafficData={trafficData} trafficLoading={trafficLoading} />;
+      case "top-countries": return <TopCountriesSidebar audienceData={audienceData} audienceLoading={audienceLoading} />;
+      case "subscription": return <SubscriptionCard />;
+      default: return null;
+    }
+  }
+
+  const layout = visible.map(id => getItemLayout(id));
 
   return (
     <div className="space-y-4 pb-10">
@@ -952,78 +1052,146 @@ export default function Dashboard() {
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold text-white">Dashboard</h1>
-          <p className="text-xs text-[#555] mt-0.5">Welcome back! Here's what's happening with your channel</p>
+          <p className="text-xs text-[#555] mt-0.5">
+            {editMode ? "Drag to rearrange · Resize from corners · Click × to remove" : "Welcome back! Here's what's happening with your channel"}
+          </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <div className="flex items-center gap-2 bg-[#141414] border border-[#1e1e1e] rounded-lg px-3 py-2">
-            <div className="text-right">
-              <p className="text-xs text-white font-medium">{dateRangeLabel}</p>
-              <p className="text-[10px] text-[#555]">{periodDisplay}</p>
+          {/* Period display */}
+          {!editMode && (
+            <div className="flex items-center gap-2 bg-[#141414] border border-[#1e1e1e] rounded-lg px-3 py-2">
+              <div className="text-right">
+                <p className="text-[10px] text-[#555] leading-tight">Period</p>
+                <p className="text-xs text-white font-semibold leading-tight">{periodDisplay}</p>
+              </div>
+              <div className="text-right">
+                <p className="text-[10px] text-[#555] leading-tight">Range</p>
+                <p className="text-xs text-white font-semibold leading-tight">{dateRangeLabel}</p>
+              </div>
             </div>
-            <ChevronDown className="w-3.5 h-3.5 text-[#555]" />
-          </div>
-          <button className="flex items-center gap-1.5 px-3 py-2 bg-[#141414] border border-[#1e1e1e] rounded-lg text-xs text-[#888] hover:text-white transition-colors">
-            <Download className="w-3.5 h-3.5" />
-            Export
-          </button>
-        </div>
-      </div>
+          )}
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
-        <KpiCard label="Views" value={s?.views} delta={s?.viewsDelta}
-          icon={Eye} iconBg="bg-green-500/15" iconColor="text-green-400"
-          sparkData={sp.views} sparkColor="#22c55e" loading={statsLoading} />
-        <KpiCard label="Watch time (hrs)" value={s?.watchTimeHours} delta={s?.watchTimeDelta}
-          icon={Clock} iconBg="bg-amber-500/15" iconColor="text-amber-400"
-          sparkData={sp.watchTime} sparkColor="#f59e0b" loading={statsLoading} />
-        <KpiCard label="Subscribers" value={s?.subscribers} delta={null}
-          icon={UserPlus} iconBg="bg-blue-500/15" iconColor="text-blue-400"
-          sparkData={sp.subscribers} sparkColor="#3b82f6" loading={statsLoading} />
-        <KpiCard label="Estimated revenue" value={s?.estimatedRevenue} delta={null}
-          prefix="$" icon={DollarSign} iconBg="bg-green-500/15" iconColor="text-green-400"
-          sparkData={sp.revenue} sparkColor="#22c55e" loading={statsLoading} />
-        <KpiCard label="Impressions" value={s?.impressions} delta={null}
-          icon={TrendingUp} iconBg="bg-purple-500/15" iconColor="text-purple-400"
-          sparkData={sp.views?.map((v: number) => Math.round(v * 1.4))} sparkColor="#a855f7" loading={statsLoading} />
-        <KpiCard label="Likes" value={s?.likes} delta={null}
-          icon={ThumbsUp} iconBg="bg-green-500/15" iconColor="text-green-400"
-          sparkData={sp.likes} sparkColor="#22c55e" loading={statsLoading} />
+          {editMode ? (
+            <>
+              <button
+                onClick={() => { resetLayout(); }}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#1a1a1a] border border-[#2a2a2a] text-[#888] hover:text-white text-xs transition-all"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Reset
+              </button>
+              <button
+                onClick={() => setEditMode(false)}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold transition-all"
+              >
+                Done
+              </button>
+            </>
+          ) : (
+            <button
+              onClick={() => setEditMode(true)}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#1a1a1a] border border-[#1e1e1e] hover:border-[#2a2a2a] text-[#888] hover:text-white text-xs transition-all"
+            >
+              <Settings2 className="w-3.5 h-3.5" />
+              Customize
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Period Tabs */}
       <PeriodTabs period={period} onChange={setPeriod} />
 
-      {/* Main layout */}
-      <div className="flex gap-4">
-        {/* Left main */}
-        <div className="flex-1 min-w-0 space-y-4">
-          <PerformanceChart period={period} />
-
-          <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
-            <ViewersEngagedCard stats={s} audienceData={audienceData} />
-            <TrafficSourceTypesCard period={period} trafficData={trafficData} trafficLoading={trafficLoading} />
-            <TopGeographiesCard audienceData={audienceData} audienceLoading={audienceLoading} period={period} />
-            <DeviceTypeCard audienceData={audienceData} audienceLoading={audienceLoading} />
-          </div>
-
-          <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
-            <TopShortsCard period={period} />
-            <FindShortsCard trafficData={trafficData} trafficLoading={trafficLoading} />
-            <ExternalSitesCard trafficData={trafficData} trafficLoading={trafficLoading} />
-            <ViewerScheduleCard period={period} />
-          </div>
+      {/* Edit mode banner */}
+      {editMode && (
+        <div className="flex items-center gap-2 px-3 py-2 bg-red-950/20 border border-red-900/30 rounded-lg">
+          <Settings2 className="w-3.5 h-3.5 text-red-400 shrink-0" />
+          <p className="text-xs text-[#888]">
+            <span className="text-white font-medium">Edit mode:</span> Drag the grip bar to move sections · Drag bottom-right corner to resize · Click <span className="text-red-400">×</span> to remove
+          </p>
         </div>
+      )}
 
-        {/* Right sidebar */}
-        <div className="w-64 xl:w-72 shrink-0 space-y-4">
-          <TopContentCard period={period} />
-          <RealtimeCard />
-          <TopTrafficSourcesSidebar trafficData={trafficData} trafficLoading={trafficLoading} />
-          <TopCountriesSidebar audienceData={audienceData} audienceLoading={audienceLoading} />
-          <SubscriptionCard />
-        </div>
+      {/* Grid */}
+      <div className="relative" ref={gridRef}>
+        <style>{`
+          .react-grid-item.react-grid-placeholder {
+            background: rgba(239,68,68,0.15) !important;
+            border: 1px dashed rgba(239,68,68,0.4) !important;
+            border-radius: 12px !important;
+          }
+          .react-resizable-handle {
+            opacity: 0;
+            transition: opacity 0.15s;
+            width: 16px !important;
+            height: 16px !important;
+          }
+          .react-grid-item:hover .react-resizable-handle {
+            opacity: 1;
+          }
+          .react-resizable-handle-se {
+            bottom: 4px !important;
+            right: 4px !important;
+          }
+          .react-resizable-handle::after {
+            border-color: #ef4444 !important;
+            width: 8px !important;
+            height: 8px !important;
+          }
+        `}</style>
+        <GridLayout
+          layout={layout}
+          cols={12}
+          rowHeight={40}
+          width={gridWidth}
+          margin={[8, 8]}
+          containerPadding={[0, 0]}
+          isDraggable={editMode}
+          isResizable={editMode}
+          draggableHandle=".drag-handle"
+          onLayoutChange={(newLayout: any) => updateLayouts(newLayout)}
+          useCSSTransforms={true}
+        >
+          {visible.map(id => (
+            <div key={id}>
+              <GridItem id={id} editMode={editMode} onRemove={removeWidget}>
+                {renderWidget(id)}
+              </GridItem>
+            </div>
+          ))}
+        </GridLayout>
       </div>
+
+      {/* Add Section Panel */}
+      {editMode && hiddenWidgets.length > 0 && (
+        <div className="mt-2 p-4 bg-[#111] border border-[#1e1e1e] rounded-xl">
+          <div className="flex items-center gap-2 mb-3">
+            <Plus className="w-4 h-4 text-[#555]" />
+            <p className="text-xs font-semibold text-white">Add sections</p>
+            <span className="text-[10px] text-[#555]">({hiddenWidgets.length} hidden)</span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {hiddenWidgets.map(w => (
+              <button
+                key={w.id}
+                onClick={() => addWidget(w.id)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1a1a1a] border border-[#2a2a2a]
+                  hover:border-red-600/50 hover:bg-red-950/20 text-[#888] hover:text-white transition-all group"
+              >
+                <Plus className="w-3 h-3 text-[#555] group-hover:text-red-400" />
+                <span className="text-xs font-medium">{w.label}</span>
+                <span className="text-[10px] text-[#444] hidden group-hover:inline">{w.description}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {editMode && hiddenWidgets.length === 0 && (
+        <div className="mt-2 p-3 bg-[#111] border border-[#1e1e1e] rounded-xl text-center">
+          <p className="text-xs text-[#444]">All sections are visible · Remove some to add them back</p>
+        </div>
+      )}
     </div>
   );
 }
