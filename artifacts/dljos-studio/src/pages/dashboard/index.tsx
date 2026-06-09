@@ -352,45 +352,79 @@ function RealtimeCard() {
   );
 }
 
-// ─── How Viewers Engaged ──────────────────────────────────────────────────────
-function ViewersEngagedCard({ stats }: { stats: any }) {
+// ─── How Viewers Engaged (real engagement metrics) ────────────────────────────
+function ViewersEngagedCard({ stats, audienceData }: { stats: any; audienceData: any }) {
+  const noData = !stats || stats.dataSource === "none";
+
+  const views = stats?.views ?? 0;
+  const likes = stats?.likes ?? 0;
+  const comments = stats?.comments ?? 0;
+  const shares = stats?.shares ?? 0;
   const avgViewPct = stats?.averageViewPercentage;
-  const hasData = avgViewPct != null && avgViewPct > 0;
-  const stayedPct = hasData ? Math.min(100, parseFloat(avgViewPct.toFixed(1))) : null;
-  const swipedPct = stayedPct != null ? parseFloat((100 - stayedPct).toFixed(1)) : null;
+  const ctr = stats?.ctr;
+
+  // Like / comment / share RATE per 1000 views
+  const likeRate = views > 0 ? parseFloat(((likes / views) * 100).toFixed(2)) : null;
+  const commentRate = views > 0 ? parseFloat(((comments / views) * 100).toFixed(2)) : null;
+  const shareRate = views > 0 ? parseFloat(((shares / views) * 100).toFixed(3)) : null;
+
+  // Subscribed vs unsubscribed from audience
+  const subscribed = audienceData?.subscribedStatus?.subscribed ?? null;
+  const unsubscribed = audienceData?.subscribedStatus?.unsubscribed ?? null;
+
+  const rows = [
+    { label: "Avg % of video watched", value: avgViewPct != null ? `${avgViewPct.toFixed(1)}%` : null, color: "#3b82f6", bar: avgViewPct ?? 0, max: 100 },
+    { label: "Impressions CTR", value: ctr != null && ctr > 0 ? `${ctr}%` : null, color: "#f59e0b", bar: ctr ?? 0, max: 20 },
+    { label: "Like rate (per 100 views)", value: likeRate != null ? `${likeRate}%` : null, color: "#22c55e", bar: likeRate ?? 0, max: 10 },
+    { label: "Comment rate (per 100 views)", value: commentRate != null ? `${commentRate}%` : null, color: "#a855f7", bar: commentRate ?? 0, max: 5 },
+  ].filter(r => r.value != null);
 
   return (
     <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4">
       <p className="text-xs font-semibold text-white mb-0.5">How viewers engaged</p>
-      <p className="text-[10px] text-[#555] mb-4">Avg view percentage</p>
+      <p className="text-[10px] text-[#555] mb-3">YouTube Analytics · real metrics</p>
 
-      {!hasData ? (
-        <p className="text-xs text-[#444] text-center py-4">
-          {stats?.dataSource === "none" ? "Connect YouTube to see engagement" : "No engagement data for this period"}
-        </p>
+      {noData ? (
+        <p className="text-xs text-[#444] text-center py-4">Connect YouTube to see engagement</p>
+      ) : rows.length === 0 ? (
+        <p className="text-xs text-[#444] text-center py-4">No engagement data for this period</p>
       ) : (
         <>
-          <div className="space-y-2 mb-4">
-            <div className="h-8 rounded-md overflow-hidden bg-[#1a1a1a]">
-              <div className="h-full bg-blue-500 rounded-md transition-all duration-500" style={{ width: `${stayedPct}%` }} />
-            </div>
-            <div className="h-8 rounded-md overflow-hidden bg-[#1a1a1a]">
-              <div className="h-full rounded-md transition-all duration-500" style={{ width: `${swipedPct}%`, backgroundColor: "#e879f9" }} />
-            </div>
+          <div className="space-y-3">
+            {rows.map((r) => (
+              <div key={r.label}>
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-[10px] text-[#777]">{r.label}</span>
+                  <span className="text-[11px] font-semibold text-white">{r.value}</span>
+                </div>
+                <div className="h-1.5 bg-[#1a1a1a] rounded-full overflow-hidden">
+                  <div className="h-full rounded-full transition-all duration-500"
+                    style={{ width: `${Math.min(100, (r.bar / r.max) * 100)}%`, backgroundColor: r.color }} />
+                </div>
+              </div>
+            ))}
           </div>
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2 text-xs">
-              <span className="w-2.5 h-2.5 rounded-sm bg-blue-500 shrink-0" />
-              <span className="text-[#888] flex-1">Stayed to watch</span>
-              <span className="text-white font-semibold">{stayedPct}%</span>
+
+          {/* Subscribed vs Unsubscribed */}
+          {subscribed != null && unsubscribed != null && (subscribed + unsubscribed) > 0 && (
+            <div className="mt-3 pt-3 border-t border-[#1a1a1a]">
+              <p className="text-[10px] text-[#555] mb-2">Viewer subscription status</p>
+              <div className="h-3 rounded-full overflow-hidden bg-[#1a1a1a] flex">
+                <div className="h-full bg-red-500 transition-all duration-500" style={{ width: `${subscribed}%` }} />
+                <div className="h-full bg-[#2a2a2a] transition-all duration-500" style={{ width: `${unsubscribed}%` }} />
+              </div>
+              <div className="flex items-center justify-between mt-1.5">
+                <span className="text-[10px] text-[#888] flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-red-500 inline-block" />
+                  Subscribed {subscribed.toFixed(1)}%
+                </span>
+                <span className="text-[10px] text-[#888] flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-[#2a2a2a] border border-[#444] inline-block" />
+                  Non-subscribed {unsubscribed.toFixed(1)}%
+                </span>
+              </div>
             </div>
-            <div className="flex items-center gap-2 text-xs">
-              <span className="w-2.5 h-2.5 rounded-sm shrink-0" style={{ backgroundColor: "#e879f9" }} />
-              <span className="text-[#888] flex-1">Scrolled away</span>
-              <span className="text-white font-semibold">{swipedPct}%</span>
-            </div>
-          </div>
-          <p className="text-[9px] text-[#444] mt-2">Based on average view percentage (YouTube Analytics)</p>
+          )}
         </>
       )}
       <button className="mt-3 text-[11px] text-[#555] hover:text-white transition-colors">See more</button>
@@ -451,13 +485,14 @@ function TrafficSourceTypesCard({ period, trafficData, trafficLoading }: { perio
 }
 
 // ─── Top Geographies ──────────────────────────────────────────────────────────
-function TopGeographiesCard({ audienceData, audienceLoading }: { audienceData: any; audienceLoading: boolean }) {
+function TopGeographiesCard({ audienceData, audienceLoading, period }: { audienceData: any; audienceLoading: boolean; period: string }) {
   const countries: any[] = audienceData?.topCountries ?? [];
+  const periodLabel = PERIOD_TABS.find(t => t.value === period)?.label ?? period.toUpperCase();
 
   return (
     <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4">
       <p className="text-xs font-semibold text-white mb-0.5">Top geographies</p>
-      <p className="text-[10px] text-[#555] mb-3">Views by country</p>
+      <p className="text-[10px] text-[#555] mb-3">Views by country · {periodLabel} · YouTube Analytics API</p>
 
       {audienceLoading ? (
         <Skeleton className="h-32 w-full bg-[#1a1a1a]" />
@@ -966,9 +1001,9 @@ export default function Dashboard() {
           <PerformanceChart period={period} />
 
           <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
-            <ViewersEngagedCard stats={s} />
+            <ViewersEngagedCard stats={s} audienceData={audienceData} />
             <TrafficSourceTypesCard period={period} trafficData={trafficData} trafficLoading={trafficLoading} />
-            <TopGeographiesCard audienceData={audienceData} audienceLoading={audienceLoading} />
+            <TopGeographiesCard audienceData={audienceData} audienceLoading={audienceLoading} period={period} />
             <DeviceTypeCard audienceData={audienceData} audienceLoading={audienceLoading} />
           </div>
 

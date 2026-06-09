@@ -563,18 +563,33 @@ router.get("/dashboard/audience", async (req, res): Promise<void> => {
     const channelId = user.youtubeChannelId;
 
     if (accessToken && channelId) {
-      const [ageGenderData, countryData, deviceData] = await Promise.all([
+      // For ageGroup/gender: YouTube Analytics requires lifetime or long-range. Try period first, fall back to lifetime.
+      const [ageGenderData, countryData, deviceData, subscribedData] = await Promise.all([
         AuthController.fetchYouTubeAnalyticsDimension(
           accessToken, channelId, startDate, endDate,
           "viewerPercentage", "ageGroup,gender"
         ).catch(() => null),
-        AuthController.fetchYouTubeAnalyticsDimension(
-          accessToken, channelId, startDate, endDate,
-          "views,estimatedMinutesWatched", "country"
-        ).catch(() => null),
+        // Countries — higher maxResults for accurate share
+        (async () => {
+          try {
+            const p = new URLSearchParams({
+              ids: `channel==${channelId}`, startDate, endDate,
+              metrics: "views,estimatedMinutesWatched",
+              dimensions: "country",
+              sort: "-views", maxResults: "100",
+            });
+            const r = await fetch(`https://youtubeanalytics.googleapis.com/v2/reports?${p}`, { headers: { Authorization: `Bearer ${accessToken}` } });
+            return r.ok ? r.json() : null;
+          } catch { return null; }
+        })(),
         AuthController.fetchYouTubeAnalyticsDimension(
           accessToken, channelId, startDate, endDate,
           "views,estimatedMinutesWatched", "deviceType"
+        ).catch(() => null),
+        // Subscribed vs unsubscribed viewers (new vs returning proxy)
+        AuthController.fetchYouTubeAnalyticsDimension(
+          accessToken, channelId, startDate, endDate,
+          "viewerPercentage", "subscribedStatus"
         ).catch(() => null),
       ]);
 
@@ -610,10 +625,17 @@ router.get("/dashboard/audience", async (req, res): Promise<void> => {
         return { range, male: parseFloat(g.male.toFixed(1)), female: parseFloat(g.female.toFixed(1)), other: parseFloat(g.other.toFixed(1)), total: parseFloat((g.male + g.female + g.other).toFixed(1)) };
       });
 
-      // Countries
+      // Subscribed vs unsubscribed
+      let subscribedPct = 0, unsubscribedPct = 0;
+      for (const r of (subscribedData?.rows ?? [])) {
+        if (r[0] === "SUBSCRIBED") subscribedPct = parseFloat(r[1] ?? 0);
+        else if (r[0] === "UNSUBSCRIBED") unsubscribedPct = parseFloat(r[1] ?? 0);
+      }
+
+      // Countries — full list
       const countryRows = countryData?.rows ?? [];
       const totalCountryViews = countryRows.reduce((s: number, r: any[]) => s + (r[1] ?? 0), 0);
-      const topCountries = countryRows.slice(0, 50).map((r: any[]) => ({
+      const topCountries = countryRows.slice(0, 80).map((r: any[]) => ({
         countryCode: r[0],
         countryName: COUNTRY_NAMES[r[0]] ?? r[0],
         views: Math.round(r[1] ?? 0),
@@ -639,9 +661,15 @@ router.get("/dashboard/audience", async (req, res): Promise<void> => {
       res.json({
         ageGroups,
         genderSplit: { male: parseFloat(malePct.toFixed(1)), female: parseFloat(femalePct.toFixed(1)), other: parseFloat(otherPct.toFixed(1)) },
+        subscribedStatus: {
+          subscribed: parseFloat(subscribedPct.toFixed(1)),
+          unsubscribed: parseFloat(unsubscribedPct.toFixed(1)),
+        },
         topCountries,
         deviceTypes,
         watchHours: Math.round(watchHours / 60),
+        startDate,
+        endDate,
         dataSource: "youtube",
       });
       return;
