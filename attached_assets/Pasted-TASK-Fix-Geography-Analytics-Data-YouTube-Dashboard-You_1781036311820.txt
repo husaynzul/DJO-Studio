@@ -1,0 +1,81 @@
+TASK: Fix Geography Analytics Data (YouTube Dashboard)
+
+You are an analytics backend agent.
+
+GOAL:
+Fetch REAL country-wise (geography) data from YouTube Analytics API and display correct percentages in dashboard.
+
+=====================================================
+DATA SOURCE (ONLY THIS)
+=====================================================
+Use ONLY:
+YouTube Analytics API v2
+
+=====================================================
+API CALL RULE
+=====================================================
+Request must use:
+
+metrics = views
+dimensions = country
+
+with:
+- startDate = selected time range start
+- endDate = selected time range end
+- ids = channel==MINE
+
+Example:
+GET /youtubeanalytics/v2/reports
+
+=====================================================
+EXPECTED RAW OUTPUT FORMAT
+=====================================================
+API returns:
+
+[
+  ["PK", 12000],
+  ["IN", 34000],
+  ["US", 9000]
+]
+
+=====================================================
+BACKEND PROCESS (MANDATORY)
+=====================================================
+1. Read rows from API
+2. Sum all views = totalViews
+3. Convert each country into percentage:
+
+percentage = (countryViews / totalViews) * 100
+
+4. Sort countries by highest views
+
+=====================================================
+CRITICAL RULES
+=====================================================
+- DO NOT guess or fake countries
+- DO NOT use frontend calculations
+- DO NOT use YouTube Data API for geography
+- DO NOT reuse old cached data for new time range
+- MUST match selected time range exactly (7D / 28D / Lifetime)
+
+=====================================================
+OUTPUT FORMAT TO FRONTEND
+=====================================================
+Send ONLY this:
+
+{
+  geography: [
+    { country: "PK", views: 12000, percent: 21.8 },
+    { country: "IN", views: 34000, percent: 61.8 },
+    { country: "US", views: 9000, percent: 16.4 }
+  ]
+}
+
+=====================================================
+FRONTEND RULE
+=====================================================
+Frontend must ONLY display this data.
+No calculations allowed in UI.
+
+END RESULT:
+Dashboard geography must match YouTube Studio exactly.
