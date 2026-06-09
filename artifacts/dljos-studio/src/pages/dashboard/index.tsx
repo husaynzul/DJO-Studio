@@ -1123,21 +1123,40 @@ export default function Dashboard() {
           .react-resizable-handle {
             opacity: 0;
             transition: opacity 0.15s;
-            width: 16px !important;
-            height: 16px !important;
+            background: none;
+            border: none;
+            position: absolute;
+            z-index: 25;
           }
-          .react-grid-item:hover .react-resizable-handle {
+          .react-grid-item:hover .react-resizable-handle,
+          .react-grid-item.resizing .react-resizable-handle {
             opacity: 1;
           }
-          .react-resizable-handle-se {
-            bottom: 4px !important;
-            right: 4px !important;
-          }
           .react-resizable-handle::after {
-            border-color: #ef4444 !important;
-            width: 8px !important;
-            height: 8px !important;
+            content: '';
+            position: absolute;
+            background: #ef4444;
+            border-radius: 2px;
+            opacity: 0.8;
           }
+          /* Corner handles */
+          .react-resizable-handle-se { bottom: 0; right: 0; width: 14px; height: 14px; cursor: se-resize; }
+          .react-resizable-handle-sw { bottom: 0; left: 0; width: 14px; height: 14px; cursor: sw-resize; }
+          .react-resizable-handle-ne { top: 0; right: 0; width: 14px; height: 14px; cursor: ne-resize; }
+          .react-resizable-handle-nw { top: 0; left: 0; width: 14px; height: 14px; cursor: nw-resize; }
+          .react-resizable-handle-se::after,
+          .react-resizable-handle-sw::after,
+          .react-resizable-handle-ne::after,
+          .react-resizable-handle-nw::after { width: 8px; height: 8px; top: 3px; left: 3px; border-radius: 50%; }
+          /* Edge handles */
+          .react-resizable-handle-s { bottom: 0; left: 50%; transform: translateX(-50%); width: 40px; height: 8px; cursor: s-resize; }
+          .react-resizable-handle-n { top: 0; left: 50%; transform: translateX(-50%); width: 40px; height: 8px; cursor: n-resize; }
+          .react-resizable-handle-e { right: 0; top: 50%; transform: translateY(-50%); width: 8px; height: 40px; cursor: e-resize; }
+          .react-resizable-handle-w { left: 0; top: 50%; transform: translateY(-50%); width: 8px; height: 40px; cursor: w-resize; }
+          .react-resizable-handle-s::after,
+          .react-resizable-handle-n::after { width: 30px; height: 4px; top: 2px; left: 5px; border-radius: 2px; }
+          .react-resizable-handle-e::after,
+          .react-resizable-handle-w::after { width: 4px; height: 30px; top: 5px; left: 2px; border-radius: 2px; }
         `}</style>
         <GridLayout
           layout={layout}
@@ -1148,6 +1167,7 @@ export default function Dashboard() {
           containerPadding={[0, 0]}
           isDraggable={editMode}
           isResizable={editMode}
+          resizeHandles={["s", "w", "e", "n", "sw", "nw", "se", "ne"]}
           draggableHandle=".drag-handle"
           onLayoutChange={(newLayout: any) => updateLayouts(newLayout)}
           useCSSTransforms={true}
