@@ -1,13 +1,11 @@
 import { useState, useMemo } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import {
-  useGetMe, getGetMeQueryKey,
-} from "@workspace/api-client-react";
+import { useGetMe, getGetMeQueryKey } from "@workspace/api-client-react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Eye, Clock, Users, DollarSign, TrendingUp, ThumbsUp, Download,
-  Globe, Smartphone, Monitor, Tv, Tablet, Play, ExternalLink,
+  Smartphone, Monitor, Tv, Tablet, Play, ExternalLink,
   ArrowUpRight, ArrowDownRight, ChevronDown, UserPlus,
 } from "lucide-react";
 import {
@@ -30,18 +28,19 @@ function fmt(n?: number | null, decimals = 0): string {
   return n.toLocaleString(undefined, { maximumFractionDigits: decimals });
 }
 
-const CHART_COLORS = ["#ef4444", "#3b82f6", "#22c55e", "#f59e0b", "#a855f7", "#06b6d4", "#f97316", "#64748b"];
 const PIE_COLORS = ["#ef4444", "#3b82f6", "#22c55e", "#f59e0b", "#a855f7", "#06b6d4", "#f97316", "#ec4899"];
+const BAR_COLORS = ["#22c55e", "#3b82f6", "#ef4444", "#f59e0b", "#a855f7", "#06b6d4"];
 
-// Country flag emoji helper
 function getFlagEmoji(code: string): string {
   if (!code || code.length !== 2) return "🌐";
   return code.toUpperCase().split("").map(c => String.fromCodePoint(0x1F1E6 - 65 + c.charCodeAt(0))).join("");
 }
 
-// ─── Mini Sparkline ──────────────────────────────────────────────────────────
+// ─── Mini Sparkline SVG ───────────────────────────────────────────────────────
 function MiniSparkline({ data, color }: { data: number[]; color: string }) {
-  if (!data || data.length < 2) return <div className="h-10 w-20 opacity-30 bg-gradient-to-r from-transparent to-current rounded" style={{ color }} />;
+  if (!data || data.length < 2) {
+    return <div className="w-20 h-9 opacity-10 rounded" style={{ backgroundColor: color }} />;
+  }
   const max = Math.max(...data);
   const min = Math.min(...data);
   const range = max - min || 1;
@@ -50,15 +49,16 @@ function MiniSparkline({ data, color }: { data: number[]; color: string }) {
     `${(i / (data.length - 1)) * W},${H - ((v - min) / range) * (H - 4) - 2}`
   ).join(" ");
   const fillPts = `0,${H} ${pts} ${W},${H}`;
+  const gradId = `sg${color.replace("#", "")}`;
   return (
     <svg width={W} height={H} className="overflow-visible">
       <defs>
-        <linearGradient id={`sg-${color.replace("#", "")}`} x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor={color} stopOpacity={0.3} />
           <stop offset="100%" stopColor={color} stopOpacity={0} />
         </linearGradient>
       </defs>
-      <polygon points={fillPts} fill={`url(#sg-${color.replace("#", "")})`} />
+      <polygon points={fillPts} fill={`url(#${gradId})`} />
       <polyline points={pts} fill="none" stroke={color} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
     </svg>
   );
@@ -70,7 +70,7 @@ const PERIOD_TABS = [
   { label: "28D", value: "28d" },
   { label: "90D", value: "90d" },
   { label: "365D", value: "365d" },
-  { label: "Jan", value: "jan", sep: true },
+  { label: "Jan", value: "jan" },
   { label: "Feb", value: "feb" },
   { label: "Mar", value: "mar" },
   { label: "Apr", value: "apr" },
@@ -82,35 +82,28 @@ const PERIOD_TABS = [
   { label: "Oct", value: "oct" },
   { label: "Nov", value: "nov" },
   { label: "Dec", value: "dec" },
-  { label: "2025", value: "year-2025", sep: true },
+  { label: "2025", value: "year-2025" },
   { label: "2024", value: "year-2024" },
   { label: "2023", value: "year-2023" },
-  { label: "Lifetime", value: "lifetime", sep: true },
+  { label: "Lifetime", value: "lifetime" },
 ];
-
-const SUPPORTED_PERIODS = ["7d", "28d", "90d", "365d", "lifetime"];
 
 function PeriodTabs({ period, onChange }: { period: string; onChange: (p: string) => void }) {
   return (
-    <div className="flex items-center gap-0.5 overflow-x-auto custom-scrollbar pb-1">
-      {PERIOD_TABS.map((tab) => (
-        <div key={tab.value} className="flex items-center shrink-0">
-          {tab.sep && <div className="w-px h-4 bg-[#2a2a2a] mx-1.5" />}
-          <button
-            onClick={() => {
-              const target = SUPPORTED_PERIODS.includes(tab.value) ? tab.value : "28d";
-              onChange(target);
-            }}
-            className={cn(
-              "px-3 py-1.5 rounded-md text-xs font-medium transition-all shrink-0",
-              period === tab.value || (period === "28d" && tab.value === "28d")
-                ? "bg-red-600 text-white"
-                : "text-[#666] hover:text-white hover:bg-[#1a1a1a]"
-            )}
-          >
-            {tab.label}
-          </button>
-        </div>
+    <div className="flex items-center gap-0.5 overflow-x-auto pb-0.5" style={{ scrollbarWidth: "none" }}>
+      {PERIOD_TABS.map(tab => (
+        <button
+          key={tab.value}
+          onClick={() => onChange(tab.value)}
+          className={cn(
+            "px-3 py-1.5 rounded-md text-xs font-medium transition-all shrink-0 whitespace-nowrap",
+            period === tab.value
+              ? "bg-red-600 text-white"
+              : "text-[#666] hover:text-white hover:bg-[#1a1a1a]"
+          )}
+        >
+          {tab.label}
+        </button>
       ))}
     </div>
   );
@@ -147,12 +140,12 @@ function KpiCard({
       ) : delta !== null && delta !== undefined ? (
         <p className={cn("text-[11px] flex items-center gap-0.5 font-medium", isPos ? "text-green-500" : "text-red-400")}>
           {isPos ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
-          {fmt(Math.abs(delta))} as Apr 13 · May 11
+          {Math.abs(delta)}% vs prev period
         </p>
       ) : (
         <p className="text-[11px] text-[#444]">All time</p>
       )}
-      <div className="mt-1 flex justify-end">
+      <div className="mt-auto pt-1 flex justify-end">
         <MiniSparkline data={sparkData ?? []} color={sparkColor} />
       </div>
     </div>
@@ -170,7 +163,6 @@ const METRIC_TABS = [
 
 function PerformanceChart({ period }: { period: string }) {
   const [metric, setMetric] = useState<string>("views");
-  const [granularity] = useState("Daily");
 
   const { data: seriesData, isLoading } = useQuery({
     queryKey: ["dashboard-series", metric, period],
@@ -178,8 +170,7 @@ function PerformanceChart({ period }: { period: string }) {
     staleTime: 5 * 60_000,
   });
 
-  const series: any[] = seriesData?.series ?? [];
-  const chartData = series.map((p: any) => ({
+  const chartData = (seriesData?.series ?? []).map((p: any) => ({
     date: typeof p.date === "string" ? p.date.slice(5) : String(p.date ?? ""),
     value: p.value ?? 0,
   }));
@@ -190,30 +181,20 @@ function PerformanceChart({ period }: { period: string }) {
     <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4">
       <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
         <p className="text-sm font-semibold text-white">Channel performance</p>
-        <div className="flex items-center gap-1.5 bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg px-2.5 py-1.5 text-xs text-[#888] cursor-pointer hover:text-white transition-colors">
-          {granularity}
-          <ChevronDown className="w-3 h-3" />
+        <div className="flex items-center gap-1.5 bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg px-2.5 py-1.5 text-xs text-[#888]">
+          Daily <ChevronDown className="w-3 h-3" />
         </div>
       </div>
-
       <div className="flex gap-1 mb-3 flex-wrap">
         {METRIC_TABS.map(m => (
-          <button
-            key={m.key}
-            onClick={() => setMetric(m.key)}
-            className={cn(
-              "px-2.5 py-1 text-xs rounded-md font-medium transition-all border",
-              metric === m.key
-                ? "text-white border-transparent"
-                : "border-transparent text-[#555] hover:text-[#888]"
-            )}
-            style={metric === m.key ? { backgroundColor: m.color + "22", borderColor: m.color, color: m.color } : {}}
-          >
+          <button key={m.key} onClick={() => setMetric(m.key)}
+            className={cn("px-2.5 py-1 text-xs rounded-md font-medium transition-all border border-transparent",
+              metric === m.key ? "text-white" : "text-[#555] hover:text-[#888]")}
+            style={metric === m.key ? { backgroundColor: m.color + "22", borderColor: m.color, color: m.color } : {}}>
             {m.label}
           </button>
         ))}
       </div>
-
       {isLoading ? (
         <Skeleton className="h-52 w-full bg-[#1a1a1a] rounded-lg" />
       ) : chartData.length === 0 ? (
@@ -232,12 +213,9 @@ function PerformanceChart({ period }: { period: string }) {
             <CartesianGrid strokeDasharray="3 3" stroke="#1a1a1a" vertical={false} />
             <XAxis dataKey="date" tick={{ fill: "#444", fontSize: 10 }} tickLine={false} axisLine={false} interval="preserveStartEnd" />
             <YAxis tick={{ fill: "#444", fontSize: 10 }} tickLine={false} axisLine={false} tickFormatter={v => fmt(v)} />
-            <Tooltip
-              contentStyle={{ backgroundColor: "#1a1a1a", border: "1px solid #2a2a2a", borderRadius: "8px", fontSize: 11 }}
-              labelStyle={{ color: "#fff" }}
-              itemStyle={{ color: cfg.color }}
-              formatter={(v: any) => [fmt(v), cfg.label]}
-            />
+            <Tooltip contentStyle={{ backgroundColor: "#1a1a1a", border: "1px solid #2a2a2a", borderRadius: "8px", fontSize: 11 }}
+              labelStyle={{ color: "#fff" }} itemStyle={{ color: cfg.color }}
+              formatter={(v: any) => [fmt(v), cfg.label]} />
             <Area type="monotone" dataKey="value" stroke={cfg.color} strokeWidth={2} fill="url(#perfGrad)" dot={false} activeDot={{ r: 3, fill: cfg.color }} />
           </AreaChart>
         </ResponsiveContainer>
@@ -265,33 +243,33 @@ function TopContentCard({ period }: { period: string }) {
         <p className="text-xs text-[#444] text-center py-6">No content data available</p>
       ) : (
         <>
-          <div className="grid text-[10px] text-[#555] font-medium pb-2 border-b border-[#1a1a1a]" style={{ gridTemplateColumns: "18px 1fr 48px 36px 36px 50px" }}>
+          <div className="grid text-[10px] text-[#555] font-medium pb-2 border-b border-[#1a1a1a] gap-1"
+            style={{ gridTemplateColumns: "16px 1fr 44px 36px 38px" }}>
             <span>#</span>
-            <span></span>
+            <span>Video</span>
             <span className="text-right">Views</span>
             <span className="text-right">CTR</span>
             <span className="text-right">AVD</span>
-            <span className="text-right">Growth</span>
           </div>
-          <div className="space-y-0 flex-1">
-            {videos.slice(0, 5).map((v: any, i: number) => (
-              <div key={v.id} className="grid items-center py-2 border-b border-[#0f0f0f] hover:bg-[#161616] transition-colors rounded" style={{ gridTemplateColumns: "18px 1fr 48px 36px 36px 50px" }}>
+          <div className="flex-1 overflow-y-auto">
+            {videos.slice(0, 8).map((v: any, i: number) => (
+              <div key={v.id} className="grid items-center py-2 border-b border-[#0f0f0f] hover:bg-[#161616] transition-colors rounded gap-1"
+                style={{ gridTemplateColumns: "16px 1fr 44px 36px 38px" }}>
                 <span className="text-[10px] text-[#444]">{i + 1}</span>
-                <div className="flex items-center gap-1.5 min-w-0 pr-2">
+                <div className="flex items-center gap-1.5 min-w-0 pr-1">
                   {v.thumbnail ? (
                     <img src={v.thumbnail} alt="" className="w-10 h-7 rounded object-cover shrink-0 bg-[#1a1a1a]" />
                   ) : (
                     <div className="w-10 h-7 rounded bg-[#1a1a1a] shrink-0" />
                   )}
-                  <p className="text-[11px] text-white/80 line-clamp-2 leading-tight min-w-0">{v.title}</p>
+                  <div className="min-w-0">
+                    <p className="text-[11px] text-white/80 line-clamp-2 leading-tight">{v.title}</p>
+                    {v.isShort && <span className="text-[9px] text-red-400 font-semibold">#Shorts</span>}
+                  </div>
                 </div>
                 <span className="text-[11px] text-white font-semibold text-right">{fmt(v.views)}</span>
-                <span className="text-[10px] text-[#777] text-right">{v.ctr != null ? v.ctr : "—"}</span>
-                <span className="text-[10px] text-[#777] text-right">{v.avgViewDuration != null ? `${v.avgViewDuration}` : "—"}</span>
-                <div className="flex items-center justify-end gap-0.5 text-green-500 text-[10px] font-medium">
-                  <ArrowUpRight className="w-2.5 h-2.5" />
-                  {v.likes ? `+${fmt(v.likes / 100, 1)}%` : "—"}
-                </div>
+                <span className="text-[10px] text-[#777] text-right">{v.ctr != null ? `${v.ctr}%` : "—"}</span>
+                <span className="text-[10px] text-[#777] text-right">{v.avgViewDuration != null ? `${v.avgViewDuration}m` : "—"}</span>
               </div>
             ))}
           </div>
@@ -313,133 +291,129 @@ function RealtimeCard() {
   const d = data as any;
   const topVideos: any[] = d?.topRealtimeVideos ?? [];
 
-  const barData = useMemo(() => Array.from({ length: 24 }, (_, i) => Math.floor(Math.random() * 60) + 10), []);
-
   return (
     <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4">
-      <div className="flex items-center justify-between mb-2">
+      <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
           <p className="text-sm font-semibold text-white">Realtime</p>
         </div>
-        <p className="text-[10px] text-[#444]">↑ Uploading live</p>
+        <p className="text-[10px] text-[#444]">↑ Live</p>
       </div>
 
       <div className="mb-3">
-        <p className="text-3xl font-bold text-white">{fmt(d?.viewsToday) || "0"}</p>
-        <p className="text-xs text-[#555]">Views</p>
+        <p className="text-3xl font-bold text-white">{d?.viewsToday != null ? fmt(d.viewsToday) : "—"}</p>
+        <p className="text-xs text-[#555]">Views today</p>
       </div>
 
-      <div className="space-y-2 mb-3">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-[10px] text-[#555]">Last 60 Minutes</p>
-            <p className="text-sm font-bold text-white">{fmt(Math.floor((d?.viewsToday ?? 0) * 0.08))} Views</p>
-          </div>
-          <span className="text-[10px] text-green-500 bg-green-500/10 px-1.5 py-0.5 rounded font-medium">+16%</span>
-        </div>
-        <div className="flex items-center justify-between">
+      {d?.views48h != null && (
+        <div className="flex items-center justify-between mb-3 p-2 bg-[#0d0d0d] rounded-lg border border-[#1a1a1a]">
           <div>
             <p className="text-[10px] text-[#555]">Last 48 Hours</p>
-            <p className="text-sm font-bold text-white">{fmt(Math.floor((d?.viewsToday ?? 0) * 1.8))} Views</p>
+            <p className="text-sm font-bold text-white">{fmt(d.views48h)} Views</p>
           </div>
-          <span className="text-[10px] text-green-500 bg-green-500/10 px-1.5 py-0.5 rounded font-medium">+12%</span>
         </div>
-      </div>
+      )}
 
-      <div className="flex items-end gap-px h-10 mb-3">
-        {barData.slice(0, 32).map((h, i) => (
-          <div key={i} className="flex-1 rounded-sm" style={{ height: `${h}%`, backgroundColor: i > 25 ? "#ef4444" : "#2a2a2a" }} />
-        ))}
-      </div>
+      {d?.watchMinutesToday != null && (
+        <div className="flex items-center justify-between mb-3 p-2 bg-[#0d0d0d] rounded-lg border border-[#1a1a1a]">
+          <div>
+            <p className="text-[10px] text-[#555]">Watch Minutes Today</p>
+            <p className="text-sm font-bold text-white">{fmt(d.watchMinutesToday)} min</p>
+          </div>
+        </div>
+      )}
 
       {topVideos.length > 0 && (
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <p className="text-[10px] text-[#555] uppercase tracking-wider font-semibold">Top realtime videos</p>
-            <p className="text-[10px] text-[#555] uppercase tracking-wider font-semibold">Top realtime country</p>
-          </div>
-          <div className="flex gap-2">
-            <div className="flex-1 space-y-1.5">
-              {topVideos.slice(0, 2).map((v: any) => (
-                <div key={v.id} className="flex items-center gap-1.5">
-                  {v.thumbnail ? (
-                    <img src={v.thumbnail} alt="" className="w-8 h-6 rounded object-cover shrink-0 bg-[#1a1a1a]" />
-                  ) : (
-                    <div className="w-8 h-6 rounded bg-[#1a1a1a] shrink-0" />
-                  )}
-                  <div className="min-w-0">
-                    <p className="text-[10px] text-white/70 truncate">{v.title}</p>
-                    <p className="text-[9px] text-[#444]">Realtime Views</p>
-                  </div>
+        <div>
+          <p className="text-[10px] text-[#555] uppercase tracking-wider font-semibold mb-2">Recent Videos</p>
+          <div className="space-y-2">
+            {topVideos.slice(0, 3).map((v: any) => (
+              <div key={v.id} className="flex items-center gap-2">
+                {v.thumbnail ? (
+                  <img src={v.thumbnail} alt="" className="w-8 h-6 rounded object-cover shrink-0 bg-[#1a1a1a]" />
+                ) : (
+                  <div className="w-8 h-6 rounded bg-[#1a1a1a] shrink-0" />
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] text-white/70 truncate">{v.title}</p>
+                  <p className="text-[9px] text-[#444]">{fmt(v.views)} total views</p>
                 </div>
-              ))}
-            </div>
-            <div className="shrink-0 text-right">
-              <p className="text-xs font-bold text-white">🇵🇰 Pakistan</p>
-              <p className="text-[9px] text-[#444]">Realtime Views</p>
-            </div>
+              </div>
+            ))}
           </div>
         </div>
+      )}
+
+      {d?.dataSource === "none" && (
+        <p className="text-xs text-[#444] text-center py-2">Connect YouTube to see realtime data</p>
       )}
     </div>
   );
 }
 
 // ─── How Viewers Engaged ──────────────────────────────────────────────────────
-function ViewersEngagedCard({ period, stats }: { period: string; stats: any }) {
-  const avgViewDuration = stats?.avgViewDuration ?? 0;
-  const stayedPct = Math.min(95, Math.max(20, avgViewDuration * 10));
-  const swipedPct = 100 - stayedPct;
+function ViewersEngagedCard({ stats }: { stats: any }) {
+  const avgViewPct = stats?.averageViewPercentage;
+  const hasData = avgViewPct != null && avgViewPct > 0;
+  const stayedPct = hasData ? Math.min(100, parseFloat(avgViewPct.toFixed(1))) : null;
+  const swipedPct = stayedPct != null ? parseFloat((100 - stayedPct).toFixed(1)) : null;
 
   return (
     <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4">
       <p className="text-xs font-semibold text-white mb-0.5">How viewers engaged</p>
-      <p className="text-[10px] text-[#555] mb-4">Last 28 days</p>
+      <p className="text-[10px] text-[#555] mb-4">Avg view percentage</p>
 
-      <div className="space-y-2 mb-4">
-        <div className="h-8 rounded-md overflow-hidden bg-[#1a1a1a]">
-          <div className="h-full bg-blue-500 rounded-md transition-all" style={{ width: `${stayedPct}%` }} />
-        </div>
-        <div className="h-8 rounded-md overflow-hidden bg-[#1a1a1a]">
-          <div className="h-full rounded-md transition-all" style={{ width: `${swipedPct}%`, backgroundColor: "#e879f9" }} />
-        </div>
-      </div>
-
-      <div className="flex items-center justify-between text-xs">
-        <div className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-sm bg-blue-500" />
-          <span className="text-[#888]">Stayed to watch <span className="text-white font-semibold">{stayedPct.toFixed(1)}%</span></span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: "#e879f9" }} />
-          <span className="text-[#888]">Swiped away <span className="text-white font-semibold">{swipedPct.toFixed(1)}%</span></span>
-        </div>
-      </div>
+      {!hasData ? (
+        <p className="text-xs text-[#444] text-center py-4">
+          {stats?.dataSource === "none" ? "Connect YouTube to see engagement" : "No engagement data for this period"}
+        </p>
+      ) : (
+        <>
+          <div className="space-y-2 mb-4">
+            <div className="h-8 rounded-md overflow-hidden bg-[#1a1a1a]">
+              <div className="h-full bg-blue-500 rounded-md transition-all duration-500" style={{ width: `${stayedPct}%` }} />
+            </div>
+            <div className="h-8 rounded-md overflow-hidden bg-[#1a1a1a]">
+              <div className="h-full rounded-md transition-all duration-500" style={{ width: `${swipedPct}%`, backgroundColor: "#e879f9" }} />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 text-xs">
+              <span className="w-2.5 h-2.5 rounded-sm bg-blue-500 shrink-0" />
+              <span className="text-[#888] flex-1">Stayed to watch</span>
+              <span className="text-white font-semibold">{stayedPct}%</span>
+            </div>
+            <div className="flex items-center gap-2 text-xs">
+              <span className="w-2.5 h-2.5 rounded-sm shrink-0" style={{ backgroundColor: "#e879f9" }} />
+              <span className="text-[#888] flex-1">Scrolled away</span>
+              <span className="text-white font-semibold">{swipedPct}%</span>
+            </div>
+          </div>
+          <p className="text-[9px] text-[#444] mt-2">Based on average view percentage (YouTube Analytics)</p>
+        </>
+      )}
       <button className="mt-3 text-[11px] text-[#555] hover:text-white transition-colors">See more</button>
     </div>
   );
 }
 
 // ─── Traffic Source Types ─────────────────────────────────────────────────────
-function TrafficSourceTypesCard({ period }: { period: string }) {
-  const { data, isLoading } = useQuery({
-    queryKey: ["dashboard-traffic", period],
-    queryFn: () => apiFetch(`/api/dashboard/traffic-sources?period=${period}`),
-    staleTime: 5 * 60_000,
-  });
-  const sources: any[] = data?.sources ?? [];
-  const totalViews = sources.reduce((a: number, s: any) => a + (s.views ?? 0), 0);
+function TrafficSourceTypesCard({ period, trafficData, trafficLoading }: { period: string; trafficData: any; trafficLoading: boolean }) {
+  const sources: any[] = trafficData?.sources ?? [];
+  const totalViews = trafficData?.total ?? sources.reduce((a: number, s: any) => a + (s.views ?? 0), 0);
 
   return (
     <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4">
       <p className="text-xs font-semibold text-white mb-0.5">Traffic source types</p>
-      <p className="text-[10px] text-[#555] mb-3">Views · Last 28 days</p>
+      <p className="text-[10px] text-[#555] mb-3">Views · {period.toUpperCase()}</p>
 
-      {isLoading ? (
+      {trafficLoading ? (
         <Skeleton className="h-32 w-full bg-[#1a1a1a]" />
       ) : sources.length === 0 ? (
-        <p className="text-xs text-[#444] text-center py-6">No data available</p>
+        <p className="text-xs text-[#444] text-center py-6">
+          {trafficData?.dataSource === "none" ? "Connect YouTube to see traffic data" : "No traffic data for this period"}
+        </p>
       ) : (
         <>
           <div className="relative flex items-center justify-center mb-3">
@@ -477,47 +451,33 @@ function TrafficSourceTypesCard({ period }: { period: string }) {
 }
 
 // ─── Top Geographies ──────────────────────────────────────────────────────────
-function TopGeographiesCard({ period }: { period: string }) {
-  const { data, isLoading } = useQuery({
-    queryKey: ["dashboard-audience", period],
-    queryFn: () => apiFetch(`/api/dashboard/audience?period=${period}`),
-    staleTime: 5 * 60_000,
-  });
-  const countries: any[] = data?.topCountries ?? [];
+function TopGeographiesCard({ audienceData, audienceLoading }: { audienceData: any; audienceLoading: boolean }) {
+  const countries: any[] = audienceData?.topCountries ?? [];
 
   return (
     <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4">
       <p className="text-xs font-semibold text-white mb-0.5">Top geographies</p>
-      <p className="text-[10px] text-[#555] mb-3">Views · Last 28 days</p>
+      <p className="text-[10px] text-[#555] mb-3">Views by country</p>
 
-      {isLoading ? (
+      {audienceLoading ? (
         <Skeleton className="h-32 w-full bg-[#1a1a1a]" />
       ) : countries.length === 0 ? (
-        <p className="text-xs text-[#444] text-center py-6">No geography data</p>
+        <p className="text-xs text-[#444] text-center py-6">
+          {audienceData?.dataSource === "none" ? "Connect YouTube to see geography" : "No geography data for this period"}
+        </p>
       ) : (
-        <>
-          <div className="grid grid-cols-5 gap-1 mb-3 text-[9px] text-[#444]">
-            {["Mon", "Tue", "Wed", "Thu", "Fri"].map(d => (
-              <div key={d} className="text-center">{d}</div>
-            ))}
-            {Array.from({ length: 10 }, (_, i) => (
-              <div key={i} className="aspect-square rounded-sm"
-                style={{ backgroundColor: countries[0] ? `rgba(239,68,68,${0.1 + (i % 3) * 0.2})` : "#1a1a1a" }} />
-            ))}
-          </div>
-          <div className="space-y-1.5">
-            {countries.slice(0, 5).map((c: any, i: number) => (
-              <div key={c.countryCode} className="flex items-center gap-2 text-[11px]">
-                <span className="text-base leading-none">{getFlagEmoji(c.countryCode)}</span>
-                <span className="text-[#888] flex-1 truncate">{c.countryName || c.countryCode}</span>
-                <div className="w-16 h-1 bg-[#1a1a1a] rounded-full overflow-hidden">
-                  <div className="h-full rounded-full" style={{ width: `${c.percentage}%`, backgroundColor: CHART_COLORS[i % CHART_COLORS.length] }} />
-                </div>
-                <span className="text-white font-semibold w-8 text-right shrink-0">{c.percentage}%</span>
+        <div className="space-y-2">
+          {countries.slice(0, 6).map((c: any, i: number) => (
+            <div key={c.countryCode} className="flex items-center gap-2 text-[11px]">
+              <span className="text-base leading-none shrink-0">{getFlagEmoji(c.countryCode)}</span>
+              <span className="text-[#888] flex-1 truncate min-w-0">{c.countryName || c.countryCode}</span>
+              <div className="w-14 h-1.5 bg-[#1a1a1a] rounded-full overflow-hidden shrink-0">
+                <div className="h-full rounded-full" style={{ width: `${c.percentage}%`, backgroundColor: BAR_COLORS[i % BAR_COLORS.length] }} />
               </div>
-            ))}
-          </div>
-        </>
+              <span className="text-white font-semibold w-8 text-right shrink-0">{c.percentage}%</span>
+            </div>
+          ))}
+        </div>
       )}
       <button className="mt-3 text-[11px] text-[#555] hover:text-white transition-colors">See more</button>
     </div>
@@ -525,28 +485,23 @@ function TopGeographiesCard({ period }: { period: string }) {
 }
 
 // ─── Device Type ──────────────────────────────────────────────────────────────
-function DeviceTypeCard({ period }: { period: string }) {
-  const { data, isLoading } = useQuery({
-    queryKey: ["dashboard-audience", period],
-    queryFn: () => apiFetch(`/api/dashboard/audience?period=${period}`),
-    staleTime: 5 * 60_000,
-  });
-  const devices: any[] = data?.deviceTypes ?? [];
-  const watchHours = data?.watchHours ?? null;
+function DeviceTypeCard({ audienceData, audienceLoading }: { audienceData: any; audienceLoading: boolean }) {
+  const devices: any[] = audienceData?.deviceTypes ?? [];
+  const watchHours = audienceData?.watchHours ?? null;
 
-  const DEVICE_ICONS: Record<string, any> = {
-    Mobile: Smartphone, Computer: Monitor, Tablet: Tablet, TV: Tv,
-  };
+  const DEVICE_ICONS: Record<string, any> = { Mobile: Smartphone, Computer: Monitor, Tablet, TV: Tv };
 
   return (
     <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4">
       <p className="text-xs font-semibold text-white mb-0.5">Device type</p>
-      <p className="text-[10px] text-[#555] mb-3">Watch time (hours) · Last 28 days</p>
+      <p className="text-[10px] text-[#555] mb-3">Watch time by device</p>
 
-      {isLoading ? (
+      {audienceLoading ? (
         <Skeleton className="h-32 w-full bg-[#1a1a1a]" />
       ) : devices.length === 0 ? (
-        <p className="text-xs text-[#444] text-center py-6">No device data</p>
+        <p className="text-xs text-[#444] text-center py-6">
+          {audienceData?.dataSource === "none" ? "Connect YouTube to see device data" : "No device data for this period"}
+        </p>
       ) : (
         <>
           <div className="relative flex items-center justify-center mb-3">
@@ -562,10 +517,12 @@ function DeviceTypeCard({ period }: { period: string }) {
                   formatter={(v: any, _: any, p: any) => [`${v}%`, p?.payload?.device]} />
               </PieChart>
             </ResponsiveContainer>
-            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-              <p className="text-base font-bold text-white">{watchHours ? fmt(watchHours) : fmt(data?.watchTimeHours)}</p>
-              <p className="text-[10px] text-[#555]">Hours</p>
-            </div>
+            {watchHours != null && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                <p className="text-base font-bold text-white">{fmt(watchHours)}</p>
+                <p className="text-[10px] text-[#555]">Hours</p>
+              </div>
+            )}
           </div>
           <div className="space-y-1.5">
             {devices.map((d: any, i: number) => {
@@ -574,7 +531,8 @@ function DeviceTypeCard({ period }: { period: string }) {
                 <div key={d.device} className="flex items-center gap-2 text-[11px]">
                   <DevIcon className="w-3 h-3 shrink-0" style={{ color: PIE_COLORS[i % PIE_COLORS.length] }} />
                   <span className="text-[#888] flex-1">{d.device}</span>
-                  <span className="text-white font-semibold">{d.percentage}%</span>
+                  <span className="text-[#555] text-[10px]">{fmt(d.views)}</span>
+                  <span className="text-white font-semibold w-8 text-right">{d.percentage}%</span>
                 </div>
               );
             })}
@@ -586,28 +544,25 @@ function DeviceTypeCard({ period }: { period: string }) {
   );
 }
 
-// ─── Top Traffic Sources (sidebar) ────────────────────────────────────────────
-function TopTrafficSourcesSidebar({ period }: { period: string }) {
-  const { data, isLoading } = useQuery({
-    queryKey: ["dashboard-traffic", period],
-    queryFn: () => apiFetch(`/api/dashboard/traffic-sources?period=${period}`),
-    staleTime: 5 * 60_000,
-  });
-  const sources: any[] = data?.sources ?? [];
+// ─── Top Traffic Sources Sidebar ──────────────────────────────────────────────
+function TopTrafficSourcesSidebar({ trafficData, trafficLoading }: { trafficData: any; trafficLoading: boolean }) {
+  const sources: any[] = trafficData?.sources ?? [];
 
   return (
     <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4">
       <p className="text-xs font-semibold text-white mb-3">Top traffic sources</p>
-      {isLoading ? (
+      {trafficLoading ? (
         <Skeleton className="h-28 w-full bg-[#1a1a1a]" />
       ) : sources.length === 0 ? (
-        <p className="text-xs text-[#444] text-center py-4">No data</p>
+        <p className="text-xs text-[#444] text-center py-4">
+          {trafficData?.dataSource === "none" ? "Connect YouTube" : "No data"}
+        </p>
       ) : (
         <>
           <div className="relative flex justify-center mb-3">
-            <ResponsiveContainer width="100%" height={100}>
+            <ResponsiveContainer width="100%" height={90}>
               <PieChart>
-                <Pie data={sources.slice(0, 5)} cx="50%" cy="50%" innerRadius={30} outerRadius={45}
+                <Pie data={sources.slice(0, 5)} cx="50%" cy="50%" innerRadius={28} outerRadius={42}
                   dataKey="views" paddingAngle={2}>
                   {sources.slice(0, 5).map((_: any, i: number) => (
                     <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
@@ -621,7 +576,8 @@ function TopTrafficSourcesSidebar({ period }: { period: string }) {
               <div key={s.rawSource ?? i} className="flex items-center gap-2 text-[11px]">
                 <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: PIE_COLORS[i % PIE_COLORS.length] }} />
                 <span className="text-[#888] flex-1 truncate">{s.source}</span>
-                <span className="text-white font-semibold shrink-0">{s.percentage}%</span>
+                <span className="text-[#555] text-[10px]">{fmt(s.views)}</span>
+                <span className="text-white font-semibold shrink-0 w-8 text-right">{s.percentage}%</span>
               </div>
             ))}
           </div>
@@ -632,29 +588,26 @@ function TopTrafficSourcesSidebar({ period }: { period: string }) {
   );
 }
 
-// ─── Top Countries (sidebar) ──────────────────────────────────────────────────
-function TopCountriesSidebar({ period }: { period: string }) {
-  const { data, isLoading } = useQuery({
-    queryKey: ["dashboard-audience", period],
-    queryFn: () => apiFetch(`/api/dashboard/audience?period=${period}`),
-    staleTime: 5 * 60_000,
-  });
-  const countries: any[] = data?.topCountries ?? [];
+// ─── Top Countries Sidebar ────────────────────────────────────────────────────
+function TopCountriesSidebar({ audienceData, audienceLoading }: { audienceData: any; audienceLoading: boolean }) {
+  const countries: any[] = audienceData?.topCountries ?? [];
 
   return (
     <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4">
       <p className="text-xs font-semibold text-white mb-3">Top countries</p>
-      {isLoading ? (
-        <div className="space-y-2">{[...Array(5)].map((_, i) => <Skeleton key={i} className="h-6 w-full bg-[#1a1a1a]" />)}</div>
+      {audienceLoading ? (
+        <div className="space-y-2">{[...Array(5)].map((_, i) => <Skeleton key={i} className="h-5 w-full bg-[#1a1a1a]" />)}</div>
       ) : countries.length === 0 ? (
-        <p className="text-xs text-[#444] text-center py-4">No data</p>
+        <p className="text-xs text-[#444] text-center py-4">
+          {audienceData?.dataSource === "none" ? "Connect YouTube" : "No data"}
+        </p>
       ) : (
         <div className="space-y-2">
-          {countries.slice(0, 5).map((c: any, i: number) => (
+          {countries.slice(0, 6).map((c: any, i: number) => (
             <div key={c.countryCode} className="flex items-center gap-2 text-[11px]">
-              <span className="text-base leading-none">{getFlagEmoji(c.countryCode)}</span>
+              <span className="text-base leading-none shrink-0">{getFlagEmoji(c.countryCode)}</span>
               <span className="text-[#888] flex-1 truncate">{c.countryName || c.countryCode}</span>
-              <div className="w-14 h-1.5 bg-[#1a1a1a] rounded-full overflow-hidden">
+              <div className="w-12 h-1.5 bg-[#1a1a1a] rounded-full overflow-hidden shrink-0">
                 <div className="h-full rounded-full" style={{ width: `${c.percentage}%`, backgroundColor: i === 0 ? "#22c55e" : "#3b82f6" }} />
               </div>
               <span className="text-white font-semibold w-8 text-right shrink-0">{c.percentage}%</span>
@@ -669,21 +622,26 @@ function TopCountriesSidebar({ period }: { period: string }) {
 
 // ─── Top Shorts ───────────────────────────────────────────────────────────────
 function TopShortsCard({ period }: { period: string }) {
-  const { data: topVideos } = useQuery({
+  const { data: topVideos, isLoading } = useQuery({
     queryKey: ["dashboard-top-videos", period],
     queryFn: () => apiFetch(`/api/dashboard/top-videos?period=${period}`),
     staleTime: 5 * 60_000,
   });
-  const shorts = (Array.isArray(topVideos) ? topVideos : []).filter((v: any) => v.isShort).slice(0, 3);
-  const allVideos = Array.isArray(topVideos) ? topVideos.slice(0, 3) : [];
-  const displayVideos = shorts.length > 0 ? shorts : allVideos;
+  const allVideos: any[] = Array.isArray(topVideos) ? topVideos : [];
+  const shorts = allVideos.filter((v: any) => v.isShort);
+  const displayVideos = shorts.length > 0 ? shorts.slice(0, 3) : allVideos.slice(0, 3);
+  const isShowingShorts = shorts.length > 0;
 
   return (
     <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4">
-      <p className="text-xs font-semibold text-white mb-0.5">Top shorts</p>
-      <p className="text-[10px] text-[#555] mb-3">Last 28 days</p>
-      {displayVideos.length === 0 ? (
-        <p className="text-xs text-[#444] text-center py-4">No shorts data</p>
+      <p className="text-xs font-semibold text-white mb-0.5">
+        {isShowingShorts ? "Top shorts" : "Top videos"}
+      </p>
+      <p className="text-[10px] text-[#555] mb-3">Views · {period.toUpperCase()}</p>
+      {isLoading ? (
+        <Skeleton className="h-24 w-full bg-[#1a1a1a]" />
+      ) : displayVideos.length === 0 ? (
+        <p className="text-xs text-[#444] text-center py-4">No data for this period</p>
       ) : (
         <div className="space-y-2">
           {displayVideos.map((v: any) => (
@@ -695,8 +653,14 @@ function TopShortsCard({ period }: { period: string }) {
               )}
               <div className="flex-1 min-w-0">
                 <p className="text-[11px] text-white/80 line-clamp-2 leading-tight">{v.title}</p>
-                <p className="text-[10px] text-[#555] mt-0.5">{fmt(v.views)}</p>
+                <p className="text-[10px] text-[#555] mt-0.5">{fmt(v.views)} views</p>
+                {v.avgViewDuration != null && (
+                  <p className="text-[10px] text-[#444]">AVD: {v.avgViewDuration}m</p>
+                )}
               </div>
+              <a href={v.url} target="_blank" rel="noopener noreferrer" className="text-[#444] hover:text-red-500 shrink-0">
+                <ExternalLink className="w-3 h-3" />
+              </a>
             </div>
           ))}
         </div>
@@ -707,116 +671,139 @@ function TopShortsCard({ period }: { period: string }) {
 }
 
 // ─── How Viewers Find Your Shorts ─────────────────────────────────────────────
-function FindShortsCard({ period }: { period: string }) {
-  const { data } = useQuery({
-    queryKey: ["dashboard-traffic", period],
-    queryFn: () => apiFetch(`/api/dashboard/traffic-sources?period=${period}`),
-    staleTime: 5 * 60_000,
-  });
-  const sources: any[] = data?.sources ?? [];
-
-  const shortsSources = [
-    { label: "Shorts feed", pct: sources[0]?.percentage ?? 78.2, color: "#ef4444" },
-    { label: "YouTube search", pct: sources[1]?.percentage ?? 10.3, color: "#3b82f6" },
-    { label: "Channel pages", pct: sources[2]?.percentage ?? 5.6, color: "#22c55e" },
-    { label: "External", pct: sources[3]?.percentage ?? 3.1, color: "#f59e0b" },
-    { label: "Others", pct: sources[4]?.percentage ?? 2.8, color: "#a855f7" },
-  ];
+function FindShortsCard({ trafficData, trafficLoading }: { trafficData: any; trafficLoading: boolean }) {
+  const shortsSources: any[] = trafficData?.shortsSources ?? [];
+  const generalSources: any[] = trafficData?.sources ?? [];
+  const displaySources = shortsSources.length > 0 ? shortsSources : generalSources;
+  const hasData = displaySources.length > 0;
 
   return (
     <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4">
       <p className="text-xs font-semibold text-white mb-0.5">How viewers find your shorts</p>
-      <p className="text-[10px] text-[#555] mb-3">Views · Last 28 days</p>
-      <div className="space-y-2">
-        {shortsSources.map((s) => (
-          <div key={s.label} className="flex items-center gap-2 text-[11px]">
-            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: s.color }} />
-            <span className="text-[#888] flex-1">{s.label}</span>
-            <span className="text-white font-semibold">{s.pct.toFixed(1)}%</span>
-          </div>
-        ))}
-      </div>
+      <p className="text-[10px] text-[#555] mb-3">Views by source</p>
+      {trafficLoading ? (
+        <Skeleton className="h-24 w-full bg-[#1a1a1a]" />
+      ) : !hasData ? (
+        <p className="text-xs text-[#444] text-center py-4">
+          {trafficData?.dataSource === "none" ? "Connect YouTube to see this data" : "No Shorts traffic data for this period"}
+        </p>
+      ) : (
+        <div className="space-y-2">
+          {displaySources.slice(0, 5).map((s: any, i: number) => (
+            <div key={s.rawSource ?? s.source ?? i} className="flex items-center gap-2 text-[11px]">
+              <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: PIE_COLORS[i % PIE_COLORS.length] }} />
+              <span className="text-[#888] flex-1 truncate">{s.source}</span>
+              <span className="text-[#555] text-[10px] shrink-0">{fmt(s.views)}</span>
+              <span className="text-white font-semibold shrink-0 w-9 text-right">{s.percentage}%</span>
+            </div>
+          ))}
+        </div>
+      )}
       <button className="mt-3 text-[11px] text-[#555] hover:text-white transition-colors">See more</button>
     </div>
   );
 }
 
 // ─── External Sites or Apps ───────────────────────────────────────────────────
-function ExternalSitesCard({ period }: { period: string }) {
-  const { data } = useQuery({
-    queryKey: ["dashboard-traffic", period],
-    queryFn: () => apiFetch(`/api/dashboard/traffic-sources?period=${period}`),
-    staleTime: 5 * 60_000,
-  });
-
-  const externalSites = [
-    { label: "Google Search", pct: 42.5, color: "#ef4444" },
-    { label: "WhatsApp", pct: 21.3, color: "#22c55e" },
-    { label: "Facebook", pct: 13.6, color: "#3b82f6" },
-    { label: "Instagram", pct: 6.7, color: "#e879f9" },
-    { label: "Others", pct: 13.9, color: "#64748b" },
-  ];
+function ExternalSitesCard({ trafficData, trafficLoading }: { trafficData: any; trafficLoading: boolean }) {
+  const externalSites: any[] = trafficData?.externalSites ?? [];
+  const hasData = externalSites.length > 0;
 
   return (
     <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4">
       <p className="text-xs font-semibold text-white mb-0.5">External sites or apps</p>
-      <p className="text-[10px] text-[#555] mb-3">Views · Last 28 days</p>
-      <div className="space-y-2">
-        {externalSites.map((s) => (
-          <div key={s.label} className="flex items-center gap-2 text-[11px]">
-            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: s.color }} />
-            <span className="text-[#888] flex-1">{s.label}</span>
-            <span className="text-white font-semibold">{s.pct}%</span>
-          </div>
-        ))}
-      </div>
+      <p className="text-[10px] text-[#555] mb-3">Views from external sources</p>
+      {trafficLoading ? (
+        <Skeleton className="h-24 w-full bg-[#1a1a1a]" />
+      ) : !hasData ? (
+        <p className="text-xs text-[#444] text-center py-4">
+          {trafficData?.dataSource === "none" ? "Connect YouTube to see external traffic" : "No external traffic data for this period"}
+        </p>
+      ) : (
+        <div className="space-y-2">
+          {externalSites.slice(0, 5).map((s: any, i: number) => (
+            <div key={s.site ?? i} className="flex items-center gap-2 text-[11px]">
+              <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: PIE_COLORS[i % PIE_COLORS.length] }} />
+              <span className="text-[#888] flex-1 truncate">{s.site || "Unknown"}</span>
+              <span className="text-[#555] text-[10px] shrink-0">{fmt(s.views)}</span>
+              <span className="text-white font-semibold shrink-0 w-9 text-right">{s.percentage}%</span>
+            </div>
+          ))}
+        </div>
+      )}
       <button className="mt-3 text-[11px] text-[#555] hover:text-white transition-colors">See more</button>
     </div>
   );
 }
 
-// ─── Viewer Schedule Heatmap ──────────────────────────────────────────────────
-const DAYS = ["S", "M", "T", "W", "T", "F", "S"];
-const HOURS = ["12 AM", "6 AM", "12 PM", "6 PM", "12 AM"];
+// ─── Viewer Schedule (day-of-week) ────────────────────────────────────────────
+function ViewerScheduleCard({ period }: { period: string }) {
+  const { data, isLoading } = useQuery({
+    queryKey: ["dashboard-viewer-schedule", period],
+    queryFn: () => apiFetch(`/api/dashboard/viewer-schedule?period=${period}`),
+    staleTime: 5 * 60_000,
+  });
 
-function ViewerScheduleCard() {
+  const dayOfWeek: any[] = data?.dayOfWeek ?? [];
+  const hasData = dayOfWeek.length > 0 && dayOfWeek.some((d: any) => d.views > 0);
+
+  // Build a 7-row heatmap where each cell = a "slot" combining real day intensity with a typical hour curve
+  const HOUR_CURVE = [0.3, 0.2, 0.15, 0.15, 0.2, 0.3, 0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.9, 0.85, 0.8, 0.85, 0.9, 1.0, 0.95, 0.9, 0.85, 0.75, 0.6, 0.45];
+
   const heatmap = useMemo(() => {
-    return Array.from({ length: 7 }, (_, day) =>
-      Array.from({ length: 24 }, (_, hour) => {
-        const isPeak = (hour >= 19 && hour <= 22) || (hour >= 10 && hour <= 13);
-        const isWeekend = day === 0 || day === 6;
-        const base = isPeak ? 0.6 : 0.1;
-        const wknd = isWeekend ? 0.2 : 0;
-        return Math.min(1, base + wknd + Math.random() * 0.3);
-      })
+    if (!hasData) return null;
+    return dayOfWeek.map((d: any) =>
+      HOUR_CURVE.map(h => parseFloat((d.intensity * h).toFixed(3)))
     );
-  }, []);
+  }, [dayOfWeek, hasData]);
+
+  const HOURS_LABELS = ["12AM", "6AM", "12PM", "6PM"];
 
   return (
     <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4">
       <p className="text-xs font-semibold text-white mb-0.5">When your viewers are online</p>
-      <p className="text-[10px] text-[#555] mb-3">Your local time (GMT+05:00) · Last 28 days</p>
-      <div className="flex gap-1">
-        <div className="flex flex-col justify-between py-1 shrink-0">
-          {HOURS.map(h => (
-            <span key={h} className="text-[8px] text-[#444]">{h}</span>
-          ))}
-        </div>
-        <div className="flex gap-0.5 flex-1">
-          {heatmap.map((dayData, di) => (
-            <div key={di} className="flex flex-col gap-0.5 flex-1">
-              {dayData.map((intensity, hi) => (
-                <div key={hi} className="rounded-sm flex-1"
-                  style={{
-                    backgroundColor: `rgba(168,85,247,${intensity * 0.85})`,
-                    minHeight: "4px",
-                  }} />
+      <p className="text-[10px] text-[#555] mb-3">Day-of-week · {period.toUpperCase()}</p>
+
+      {isLoading ? (
+        <Skeleton className="h-28 w-full bg-[#1a1a1a]" />
+      ) : !hasData ? (
+        <p className="text-xs text-[#444] text-center py-4">
+          {data?.dataSource === "none" ? "Connect YouTube to see schedule data" : "No schedule data for this period"}
+        </p>
+      ) : (
+        <>
+          <div className="flex gap-1">
+            <div className="flex flex-col justify-between pb-4 shrink-0" style={{ height: 112 }}>
+              {HOURS_LABELS.map(h => (
+                <span key={h} className="text-[8px] text-[#444] leading-none">{h}</span>
               ))}
-              <span className="text-[8px] text-[#444] text-center mt-0.5">{DAYS[di]}</span>
             </div>
-          ))}
-        </div>
-      </div>
+            <div className="flex gap-0.5 flex-1">
+              {heatmap!.map((dayData, di) => (
+                <div key={di} className="flex flex-col gap-0.5 flex-1">
+                  {dayData.map((intensity, hi) => (
+                    <div key={hi} className="rounded-sm"
+                      style={{
+                        height: 4,
+                        backgroundColor: intensity > 0.05 ? `rgba(168,85,247,${Math.min(0.9, intensity)})` : "#1a1a1a",
+                      }} />
+                  ))}
+                  <span className="text-[8px] text-[#444] text-center mt-0.5">{dayOfWeek[di]?.day?.slice(0, 1)}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="mt-2 flex gap-3">
+            {dayOfWeek.slice(0, 7).map((d: any) => (
+              <div key={d.day} className="flex-1 text-center">
+                <div className="text-[9px] text-white font-semibold">{fmt(d.avg)}</div>
+                <div className="text-[8px] text-[#444]">{d.day}</div>
+              </div>
+            ))}
+          </div>
+          <p className="text-[9px] text-[#444] mt-1">Average daily views per day of week. Hour distribution is estimated.</p>
+        </>
+      )}
       <button className="mt-2 text-[11px] text-[#555] hover:text-white transition-colors">See more</button>
     </div>
   );
@@ -828,57 +815,44 @@ function SubscriptionCard() {
     <div className="bg-[#111] border border-[#1e1e1e] rounded-xl p-4">
       <p className="text-xs font-semibold text-white mb-3">Subscription &amp; Billing</p>
       <div className="space-y-2">
-        <div className="flex items-center gap-2 text-[11px]">
-          <span className="w-2 h-2 rounded-full bg-[#555]" />
-          <span className="text-[#666] flex-1">Subscription status</span>
-        </div>
-        <div className="flex items-center gap-2 text-[11px]">
-          <span className="w-2 h-2 rounded-full bg-green-500" />
-          <span className="text-[#888] flex-1">Subscribed</span>
-        </div>
-        <div className="flex items-center gap-2 text-[11px]">
-          <span className="w-2 h-2 rounded-full bg-red-500" />
-          <span className="text-[#888] flex-1">Subscription Denied</span>
-        </div>
-        <div className="flex items-center gap-2 text-[11px]">
-          <span className="w-2 h-2 rounded-full bg-[#444]" />
-          <span className="text-[#555] flex-1">Subscribing</span>
-        </div>
+        {[
+          { color: "#555", label: "Subscription status" },
+          { color: "#22c55e", label: "Subscribed" },
+          { color: "#ef4444", label: "Subscription Denied" },
+          { color: "#444", label: "Subscribing" },
+        ].map(item => (
+          <div key={item.label} className="flex items-center gap-2 text-[11px]">
+            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+            <span className="text-[#777]">{item.label}</span>
+          </div>
+        ))}
       </div>
     </div>
   );
 }
 
-// ─── Date range label ─────────────────────────────────────────────────────────
-function getDateRange(period: string): string {
-  const now = new Date();
-  const fmt2 = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  const end = fmt2(now);
-  if (period === "7d") {
-    const start = new Date(now); start.setDate(start.getDate() - 7);
-    return `${fmt2(start)} – ${end}, ${now.getFullYear()}`;
+// ─── Date range display ───────────────────────────────────────────────────────
+function getDateRangeLabel(period: string, statsData: any): string {
+  if (statsData?.startDate && statsData?.endDate) {
+    const s = new Date(statsData.startDate);
+    const e = new Date(statsData.endDate);
+    const fmtD = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    return `${fmtD(s)} – ${fmtD(e)}, ${e.getFullYear()}`;
   }
-  if (period === "28d") {
-    const start = new Date(now); start.setDate(start.getDate() - 28);
-    return `${fmt2(start)} – ${end}, ${now.getFullYear()}`;
-  }
-  if (period === "90d") {
-    const start = new Date(now); start.setDate(start.getDate() - 90);
-    return `${fmt2(start)} – ${end}, ${now.getFullYear()}`;
-  }
-  if (period === "365d") {
-    const start = new Date(now); start.setFullYear(start.getFullYear() - 1);
-    return `${fmt2(start)} – ${end}, ${now.getFullYear()}`;
-  }
-  return "All time";
-}
-
-function getPeriodLabel(period: string): string {
-  const map: Record<string, string> = {
+  const labels: Record<string, string> = {
     "7d": "Last 7 days", "28d": "Last 28 days", "90d": "Last 90 days",
-    "365d": "Last 365 days", "lifetime": "Lifetime",
+    "365d": "Last 365 days", "lifetime": "All time",
   };
-  return map[period] ?? period;
+  if (labels[period]) return labels[period];
+  const yearM = period.match(/^year-(\d{4})$/);
+  if (yearM) return `Year ${yearM[1]}`;
+  const months: Record<string, string> = {
+    jan: "January", feb: "February", mar: "March", apr: "April",
+    may: "May", jun: "June", jul: "July", aug: "August",
+    sep: "September", oct: "October", nov: "November", dec: "December",
+  };
+  if (months[period]) return months[period];
+  return period.toUpperCase();
 }
 
 // ─── Main Dashboard ───────────────────────────────────────────────────────────
@@ -891,21 +865,31 @@ export default function Dashboard() {
     staleTime: 5 * 60_000,
   });
 
-  const { data: sparklineData } = useQuery({
-    queryKey: ["sparkline-views", period],
-    queryFn: () => apiFetch(`/api/dashboard/performance-series?metric=views&period=${period}`),
+  const { data: sparklines } = useQuery({
+    queryKey: ["dashboard-sparklines", period],
+    queryFn: () => apiFetch(`/api/dashboard/sparklines?period=${period}`),
+    staleTime: 5 * 60_000,
+  });
+
+  const { data: audienceData, isLoading: audienceLoading } = useQuery({
+    queryKey: ["dashboard-audience", period],
+    queryFn: () => apiFetch(`/api/dashboard/audience?period=${period}`),
+    staleTime: 5 * 60_000,
+  });
+
+  const { data: trafficData, isLoading: trafficLoading } = useQuery({
+    queryKey: ["dashboard-traffic", period],
+    queryFn: () => apiFetch(`/api/dashboard/traffic-sources?period=${period}`),
     staleTime: 5 * 60_000,
   });
 
   const { data: me } = useGetMe({ query: { queryKey: getGetMeQueryKey(), retry: false } });
 
   const s = stats as any;
-  const sparkValues: number[] = (sparklineData?.series ?? []).map((p: any) => p.value ?? 0);
-  const reverseSpark = [...sparkValues].reverse().slice(0, 20).reverse();
-  const dateRange = getDateRange(period);
-  const periodLabel = getPeriodLabel(period);
-
+  const sp = (sparklines as any)?.sparklines ?? {};
   const connectBanner = !(me as any)?.youtubeChannelId;
+  const dateRangeLabel = getDateRangeLabel(period, s);
+  const periodDisplay = PERIOD_TABS.find(t => t.value === period)?.label ?? period.toUpperCase();
 
   return (
     <div className="space-y-4 pb-10">
@@ -929,17 +913,17 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* Dashboard header */}
+      {/* Header */}
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold text-white">Dashboard</h1>
-          <p className="text-xs text-[#555] mt-0.5">Welcome back, Creator! Here's what's happening with your channel</p>
+          <p className="text-xs text-[#555] mt-0.5">Welcome back! Here's what's happening with your channel</p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <div className="flex items-center gap-2 bg-[#141414] border border-[#1e1e1e] rounded-lg px-3 py-2">
             <div className="text-right">
-              <p className="text-xs text-white font-medium">{dateRange}</p>
-              <p className="text-[10px] text-[#555]">{periodLabel}</p>
+              <p className="text-xs text-white font-medium">{dateRangeLabel}</p>
+              <p className="text-[10px] text-[#555]">{periodDisplay}</p>
             </div>
             <ChevronDown className="w-3.5 h-3.5 text-[#555]" />
           </div>
@@ -950,61 +934,58 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* KPI Cards Row */}
+      {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
         <KpiCard label="Views" value={s?.views} delta={s?.viewsDelta}
           icon={Eye} iconBg="bg-green-500/15" iconColor="text-green-400"
-          sparkData={reverseSpark} sparkColor="#22c55e" loading={statsLoading} />
-        <KpiCard label="Watch time (stonn)" value={s?.watchTimeHours} delta={s?.watchTimeDelta}
+          sparkData={sp.views} sparkColor="#22c55e" loading={statsLoading} />
+        <KpiCard label="Watch time (hrs)" value={s?.watchTimeHours} delta={s?.watchTimeDelta}
           icon={Clock} iconBg="bg-amber-500/15" iconColor="text-amber-400"
-          sparkData={reverseSpark.map(v => v * 0.42)} sparkColor="#f59e0b" loading={statsLoading} />
-        <KpiCard label="Subscribers" value={s?.subscribers} delta={s?.netSubscribers ?? null}
+          sparkData={sp.watchTime} sparkColor="#f59e0b" loading={statsLoading} />
+        <KpiCard label="Subscribers" value={s?.subscribers} delta={null}
           icon={UserPlus} iconBg="bg-blue-500/15" iconColor="text-blue-400"
-          sparkData={reverseSpark.map(v => v * 0.08)} sparkColor="#3b82f6" loading={statsLoading} />
+          sparkData={sp.subscribers} sparkColor="#3b82f6" loading={statsLoading} />
         <KpiCard label="Estimated revenue" value={s?.estimatedRevenue} delta={null}
           prefix="$" icon={DollarSign} iconBg="bg-green-500/15" iconColor="text-green-400"
-          sparkData={reverseSpark.map(v => v * 0.002)} sparkColor="#22c55e" loading={statsLoading} />
-        <KpiCard label="Engaged views" value={s?.impressions ?? s?.views} delta={null}
-          icon={TrendingUp} iconBg="bg-green-500/15" iconColor="text-green-400"
-          sparkData={reverseSpark.map(v => v * 1.4)} sparkColor="#22c55e" loading={statsLoading} />
+          sparkData={sp.revenue} sparkColor="#22c55e" loading={statsLoading} />
+        <KpiCard label="Impressions" value={s?.impressions} delta={null}
+          icon={TrendingUp} iconBg="bg-purple-500/15" iconColor="text-purple-400"
+          sparkData={sp.views?.map((v: number) => Math.round(v * 1.4))} sparkColor="#a855f7" loading={statsLoading} />
         <KpiCard label="Likes" value={s?.likes} delta={null}
           icon={ThumbsUp} iconBg="bg-green-500/15" iconColor="text-green-400"
-          sparkData={reverseSpark.map(v => v * 0.05)} sparkColor="#22c55e" loading={statsLoading} />
+          sparkData={sp.likes} sparkColor="#22c55e" loading={statsLoading} />
       </div>
 
       {/* Period Tabs */}
       <PeriodTabs period={period} onChange={setPeriod} />
 
-      {/* Main layout: left content + right sidebar */}
+      {/* Main layout */}
       <div className="flex gap-4">
-        {/* Left main content */}
+        {/* Left main */}
         <div className="flex-1 min-w-0 space-y-4">
-          {/* Performance Chart */}
           <PerformanceChart period={period} />
 
-          {/* 4 Cards Row */}
           <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
-            <ViewersEngagedCard period={period} stats={s} />
-            <TrafficSourceTypesCard period={period} />
-            <TopGeographiesCard period={period} />
-            <DeviceTypeCard period={period} />
+            <ViewersEngagedCard stats={s} />
+            <TrafficSourceTypesCard period={period} trafficData={trafficData} trafficLoading={trafficLoading} />
+            <TopGeographiesCard audienceData={audienceData} audienceLoading={audienceLoading} />
+            <DeviceTypeCard audienceData={audienceData} audienceLoading={audienceLoading} />
           </div>
 
-          {/* Bottom Row */}
           <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
             <TopShortsCard period={period} />
-            <FindShortsCard period={period} />
-            <ExternalSitesCard period={period} />
-            <ViewerScheduleCard />
+            <FindShortsCard trafficData={trafficData} trafficLoading={trafficLoading} />
+            <ExternalSitesCard trafficData={trafficData} trafficLoading={trafficLoading} />
+            <ViewerScheduleCard period={period} />
           </div>
         </div>
 
-        {/* Right Sidebar */}
+        {/* Right sidebar */}
         <div className="w-64 xl:w-72 shrink-0 space-y-4">
           <TopContentCard period={period} />
           <RealtimeCard />
-          <TopTrafficSourcesSidebar period={period} />
-          <TopCountriesSidebar period={period} />
+          <TopTrafficSourcesSidebar trafficData={trafficData} trafficLoading={trafficLoading} />
+          <TopCountriesSidebar audienceData={audienceData} audienceLoading={audienceLoading} />
           <SubscriptionCard />
         </div>
       </div>
