@@ -34,6 +34,8 @@ externalPort = 80
 [userenv]
 
 [userenv.shared]
+"Client ID" = "681517526590-ar80024fqiu8lpj0ad3c4o12bfmf8e76.apps.googleusercontent.com"
+"Client secret" = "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"
 
 [nix]
 channel = "stable-25_05"
