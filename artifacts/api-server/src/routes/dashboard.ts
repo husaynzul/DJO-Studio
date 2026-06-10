@@ -334,7 +334,7 @@ router.get("/dashboard/top-videos", async (req, res): Promise<void> => {
         metrics: "views,estimatedMinutesWatched,averageViewDuration,impressionsClickThroughRate",
         dimensions: "video",
         sort: "-views",
-        maxResults: "10",
+        maxResults: "25",
       });
       const analyticsRes = await fetch(
         `https://youtubeanalytics.googleapis.com/v2/reports?${params.toString()}`,
