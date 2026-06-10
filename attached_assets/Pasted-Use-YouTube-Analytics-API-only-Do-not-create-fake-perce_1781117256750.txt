@@ -1,0 +1,157 @@
+Use YouTube Analytics API only.
+
+Do not create fake percentages.
+Do not hardcode values.
+Do not estimate data.
+
+=================================================
+GEOGRAPHY
+=================================================
+
+Fetch:
+
+dimensions=country
+metrics=views
+
+Example API response:
+
+[
+ ["IN",34000],
+ ["PK",12000],
+ ["US",9000]
+]
+
+Backend logic:
+
+totalViews = 34000 + 12000 + 9000
+
+India% = (34000 / totalViews) * 100
+Pakistan% = (12000 / totalViews) * 100
+USA% = (9000 / totalViews) * 100
+
+Send to frontend:
+
+{
+  country:"India",
+  views:34000,
+  percent:61.8
+}
+
+=================================================
+DEVICE TYPE
+=================================================
+
+Fetch:
+
+dimensions=deviceType
+metrics=views
+
+Example:
+
+[
+ ["MOBILE",50000],
+ ["DESKTOP",20000],
+ ["TV",10000]
+]
+
+Backend:
+
+totalViews = 80000
+
+Mobile% = 50000/80000*100
+Desktop% = 20000/80000*100
+TV% = 10000/80000*100
+
+Frontend shows:
+
+Mobile 62.5%
+Desktop 25%
+TV 12.5%
+
+=================================================
+GENDER
+=================================================
+
+Fetch:
+
+dimensions=gender
+metrics=viewerPercentage
+
+Example:
+
+[
+ ["male",65],
+ ["female",35]
+]
+
+Use API values directly.
+
+Show:
+
+Male 65%
+Female 35%
+
+Do NOT recalculate.
+
+If API returns no rows:
+
+Show:
+"Insufficient Data"
+
+=================================================
+AGE GROUP
+=================================================
+
+Fetch:
+
+dimensions=ageGroup
+metrics=viewerPercentage
+
+Example:
+
+[
+ ["18-24",25],
+ ["25-34",40],
+ ["35-44",20]
+]
+
+Use API values directly.
+
+Frontend:
+
+18-24 = 25%
+25-34 = 40%
+35-44 = 20%
+
+=================================================
+LIFETIME RULE
+=================================================
+
+If user selects Lifetime:
+
+startDate = channel creation date
+endDate = today
+
+Fetch all reports again.
+
+Never reuse:
+7D
+28D
+90D
+
+data for Lifetime.
+
+=================================================
+FRONTEND RULE
+=================================================
+
+Frontend must only display backend data.
+
+Frontend must never:
+
+- calculate percentages
+- modify API values
+- merge datasets
+- estimate missing values
+
+All calculations happen in backend only.

@@ -327,20 +327,24 @@ router.get("/dashboard/top-videos", async (req, res): Promise<void> => {
     const accessToken = await getAccessToken(user);
 
     if (accessToken && user.youtubeChannelId) {
-      const params = new URLSearchParams({
-        ids: `channel==${user.youtubeChannelId}`,
-        startDate,
-        endDate,
-        metrics: "views,estimatedMinutesWatched,averageViewDuration,impressionsClickThroughRate",
-        dimensions: "video",
-        sort: "-views",
-        maxResults: "25",
-      });
-      const analyticsRes = await fetch(
-        `https://youtubeanalytics.googleapis.com/v2/reports?${params.toString()}`,
-        { headers: { Authorization: `Bearer ${accessToken}` } }
-      );
-      const analyticsData = analyticsRes.ok ? await analyticsRes.json() : null;
+      const baseParams = { ids: `channel==${user.youtubeChannelId}`, startDate, endDate, dimensions: "video", sort: "-views", maxResults: "25" };
+
+      // Try with CTR first; Shorts-only or new channels may not support impressionsClickThroughRate
+      let analyticsData: any = null;
+      let hasCtr = false;
+      try {
+        const p = new URLSearchParams({ ...baseParams, metrics: "views,estimatedMinutesWatched,averageViewDuration,impressionsClickThroughRate" });
+        const r = await fetch(`https://youtubeanalytics.googleapis.com/v2/reports?${p}`, { headers: { Authorization: `Bearer ${accessToken}` } });
+        if (r.ok) { analyticsData = await r.json(); hasCtr = true; }
+      } catch {}
+      // Fallback: without CTR — ensures AVD always shows
+      if (!analyticsData?.rows?.length) {
+        try {
+          const p = new URLSearchParams({ ...baseParams, metrics: "views,estimatedMinutesWatched,averageViewDuration" });
+          const r = await fetch(`https://youtubeanalytics.googleapis.com/v2/reports?${p}`, { headers: { Authorization: `Bearer ${accessToken}` } });
+          if (r.ok) { analyticsData = await r.json(); hasCtr = false; }
+        } catch {}
+      }
 
       const analyticsMap: Record<string, any> = {};
       const analyticsVideoIds: string[] = [];
@@ -353,7 +357,7 @@ router.get("/dashboard/top-videos", async (req, res): Promise<void> => {
               analyticsViews: Math.round(row[1] ?? 0),
               watchMinutes: Math.round(row[2] ?? 0),
               avgViewDuration: parseFloat(((row[3] ?? 0) / 60).toFixed(2)),
-              ctr: parseFloat(((row[4] ?? 0) * 100).toFixed(2)),
+              ctr: hasCtr ? parseFloat(((row[4] ?? 0) * 100).toFixed(2)) : null,
             };
           }
         }
@@ -364,7 +368,7 @@ router.get("/dashboard/top-videos", async (req, res): Promise<void> => {
         const channelData = await AuthController.fetchYouTubeChannel(accessToken);
         const uploadsPlaylistId = channelData?.uploadsPlaylistId;
         if (uploadsPlaylistId) {
-          const playlistData = await AuthController.fetchYouTubeVideos(accessToken, uploadsPlaylistId, 10);
+          const playlistData = await AuthController.fetchYouTubeVideos(accessToken, uploadsPlaylistId, 25);
           videoIds = (playlistData?.items ?? []).map((i: any) => i.contentDetails?.videoId).filter(Boolean);
         }
       }
