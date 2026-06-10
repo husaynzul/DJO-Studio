@@ -36,7 +36,7 @@ function getFlagEmoji(code: string): string {
   return code.toUpperCase().split("").map(c => String.fromCodePoint(0x1F1E6 - 65 + c.charCodeAt(0))).join("");
 }
 
-// ─── Period tabs ──────────────────────────────────────────────────────────────
+// ─── Period definitions ───────────────────────────────────────────────────────
 const PERIOD_TABS = [
   { label: "7D", value: "7d" }, { label: "28D", value: "28d" }, { label: "90D", value: "90d" },
   { label: "365D", value: "365d" }, { label: "Jan", value: "jan" }, { label: "Feb", value: "feb" },
@@ -47,6 +47,7 @@ const PERIOD_TABS = [
   { label: "2023", value: "year-2023" }, { label: "Lifetime", value: "lifetime" },
 ];
 
+// Inline period tabs used only inside modals
 function PeriodTabs({ period, onChange }: { period: string; onChange: (p: string) => void }) {
   return (
     <div className="flex items-center gap-0.5 overflow-x-auto" style={{ scrollbarWidth: "none" }}>
@@ -57,6 +58,59 @@ function PeriodTabs({ period, onChange }: { period: string; onChange: (p: string
           {tab.label}
         </button>
       ))}
+    </div>
+  );
+}
+
+// Compact period dropdown for the dashboard header corner
+const PERIOD_GROUPS = [
+  { label: "Rolling", items: [{ label: "Last 7 days", value: "7d" }, { label: "Last 28 days", value: "28d" }, { label: "Last 90 days", value: "90d" }, { label: "Last 365 days", value: "365d" }] },
+  { label: "Month", items: [{ label: "January", value: "jan" }, { label: "February", value: "feb" }, { label: "March", value: "mar" }, { label: "April", value: "apr" }, { label: "May", value: "may" }, { label: "June", value: "jun" }, { label: "July", value: "jul" }, { label: "August", value: "aug" }, { label: "September", value: "sep" }, { label: "October", value: "oct" }, { label: "November", value: "nov" }, { label: "December", value: "dec" }] },
+  { label: "Year", items: [{ label: "2025", value: "year-2025" }, { label: "2024", value: "year-2024" }, { label: "2023", value: "year-2023" }] },
+  { label: "All", items: [{ label: "Lifetime", value: "lifetime" }] },
+];
+
+function PeriodDropdown({ period, onChange }: { period: string; onChange: (p: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const label = PERIOD_TABS.find(t => t.value === period)?.label ?? period.toUpperCase();
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        onClick={() => setOpen(o => !o)}
+        className={cn(
+          "flex items-center gap-2 px-3.5 py-2 rounded-lg border text-xs font-semibold transition-all",
+          open ? "bg-red-600 border-red-600 text-white" : "bg-[#1a1a1a] border-[#1e1e1e] hover:border-[#2a2a2a] text-white"
+        )}
+      >
+        <span className="text-[#888] font-normal mr-0.5">Period</span>
+        {label}
+        <ChevronDown className={cn("w-3.5 h-3.5 transition-transform", open ? "rotate-180" : "")} />
+      </button>
+
+      {open && (
+        <div className="absolute right-0 top-[calc(100%+6px)] z-50 w-52 bg-[#111] border border-[#2a2a2a] rounded-xl shadow-2xl shadow-black/60 p-2 max-h-80 overflow-y-auto">
+          {PERIOD_GROUPS.map(group => (
+            <div key={group.label} className="mb-2">
+              <p className="text-[10px] text-[#444] uppercase tracking-wider font-semibold px-2 py-1">{group.label}</p>
+              {group.items.map(item => (
+                <button key={item.value} onClick={() => { onChange(item.value); setOpen(false); }}
+                  className={cn("w-full text-left px-3 py-1.5 rounded-lg text-xs transition-colors",
+                    period === item.value ? "bg-red-600/20 text-red-400 font-semibold" : "text-[#888] hover:text-white hover:bg-[#1a1a1a]")}>
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -85,8 +139,6 @@ const SECTION_DEFS = [
   { id: "device",         label: "Device Type",         group: "Analytics" },
   { id: "shorts",         label: "Top Shorts",          group: "Content" },
   { id: "realtime",       label: "Realtime",            group: "Sidebar" },
-  { id: "top-traffic",    label: "Top Traffic Sources", group: "Sidebar" },
-  { id: "top-countries",  label: "Top Countries",       group: "Sidebar" },
   { id: "subscription",   label: "Subscription Status", group: "Sidebar" },
 ] as const;
 
@@ -859,10 +911,10 @@ export default function Dashboard() {
           <p className="text-xs text-[#555] mt-0.5">Welcome back! Here's what's happening with your channel</p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <div className="text-right">
-            <p className="text-[10px] text-[#555]">{periodDisplay}</p>
-            <p className="text-xs text-white font-semibold">{dateRangeLabel}</p>
+          <div className="text-right hidden sm:block">
+            <p className="text-[10px] text-[#555] leading-tight">{dateRangeLabel}</p>
           </div>
+          <PeriodDropdown period={period} onChange={setPeriod} />
           <div className="relative">
             <button onClick={() => setPanelOpen(p => !p)}
               className={cn("flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs transition-all",
@@ -876,8 +928,6 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Period tabs — full row */}
-      <PeriodTabs period={period} onChange={setPeriod} />
 
       {/* KPI Cards */}
       {show("kpis") && (
@@ -910,11 +960,9 @@ export default function Dashboard() {
         </div>
 
         {/* Right sidebar */}
-        {(show("realtime") || show("top-traffic") || show("top-countries") || show("subscription")) && (
+        {(show("realtime") || show("subscription")) && (
           <div className="w-64 xl:w-72 shrink-0 space-y-4">
             {show("realtime") && <RealtimeCard />}
-            {show("top-traffic") && <TopTrafficSourcesSidebar trafficData={trafficData} trafficLoading={trafficLoading} />}
-            {show("top-countries") && <TopCountriesSidebar audienceData={audienceData} audienceLoading={audienceLoading} />}
             {show("subscription") && <SubscriptionCard />}
           </div>
         )}
